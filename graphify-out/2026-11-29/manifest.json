@@ -1,0 +1,584 @@
+{
+  "android/app/build.gradle.kts": {
+    "mtime": 1795397859.403728,
+    "seen": 1795460662.0075266,
+    "ast_hash": "5ee6998540ddaf1af5ede46ca74ca516",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/kotlin/br/com/lifera/lifera/MainActivity.kt": {
+    "mtime": 1795397859.4072692,
+    "seen": 1795460662.0075266,
+    "ast_hash": "52edef807b7ce2c7ab9ed359e9694121",
+    "semantic_hash": ""
+  },
+  "android/build.gradle.kts": {
+    "mtime": 1795397859.4072692,
+    "seen": 1795460662.0075266,
+    "ast_hash": "803fe22651fbe96ed401eb0b66a492d1",
+    "semantic_hash": ""
+  },
+  "android/settings.gradle.kts": {
+    "mtime": 1795397859.4460547,
+    "seen": 1795460662.0075266,
+    "ast_hash": "a34513cd87cef855195771f6a457a218",
+    "semantic_hash": ""
+  },
+  "lib/app/lifera_app.dart": {
+    "mtime": 1795398274.656967,
+    "seen": 1795460662.0075266,
+    "ast_hash": "e36699972bbca37c1324576e190944be",
+    "semantic_hash": ""
+  },
+  "lib/app/rotas.dart": {
+    "mtime": 1795975529.0966792,
+    "seen": 1795975739.7678297,
+    "ast_hash": "2efe3785cf20f9f38ca8531a90f7ea69",
+    "semantic_hash": ""
+  },
+  "lib/core/acesso/acesso.dart": {
+    "mtime": 1795978605.58522,
+    "seen": 1795978646.8053975,
+    "ast_hash": "bc2ba474666d1f660c6cabf5fcf70f5e",
+    "semantic_hash": ""
+  },
+  "lib/core/acesso/modulo.dart": {
+    "mtime": 1795978604.0762074,
+    "seen": 1795978646.8053975,
+    "ast_hash": "2ed92fd41ac72ae109d11ab978be2550",
+    "semantic_hash": ""
+  },
+  "lib/core/casca/busca_global.dart": {
+    "mtime": 1795978786.0794082,
+    "seen": 1795978807.0785375,
+    "ast_hash": "27b80ebe25218253dc3252593340ec32",
+    "semantic_hash": ""
+  },
+  "lib/core/casca/lf_casca.dart": {
+    "mtime": 1795627503.4490237,
+    "seen": 1795628558.0708659,
+    "ast_hash": "582e24f5dd548cb754241808a688d04a",
+    "semantic_hash": ""
+  },
+  "lib/core/design_system/componentes/lf_botao.dart": {
+    "mtime": 1795626493.636487,
+    "seen": 1795626560.453976,
+    "ast_hash": "27fa4854cfa20e2cf6c9581a261b2c04",
+    "semantic_hash": ""
+  },
+  "lib/core/design_system/componentes/lf_campos.dart": {
+    "mtime": 1795728303.1044846,
+    "seen": 1795928285.9669795,
+    "ast_hash": "83933dc5dd80d649008e0a8d3fdb1762",
+    "semantic_hash": ""
+  },
+  "lib/core/design_system/componentes/lf_cartao.dart": {
+    "mtime": 1795398697.1003356,
+    "seen": 1795460662.0075266,
+    "ast_hash": "61d7bac16a741a4c0bf857804020b4e7",
+    "semantic_hash": ""
+  },
+  "lib/core/design_system/componentes/lf_estrutura.dart": {
+    "mtime": 1795397978.7584028,
+    "seen": 1795460662.0075266,
+    "ast_hash": "9cb5891a6d51ab3ab986da83c344a15f",
+    "semantic_hash": ""
+  },
+  "lib/core/design_system/componentes/lf_marcadores.dart": {
+    "mtime": 1795626479.8965304,
+    "seen": 1795626560.453976,
+    "ast_hash": "d353e9bbfc5e234fbf6f162f2df79f9a",
+    "semantic_hash": ""
+  },
+  "lib/core/design_system/componentes/lf_modal.dart": {
+    "mtime": 1795626555.3156705,
+    "seen": 1795626560.453976,
+    "ast_hash": "f26978ed7b938c18999ad5fab5a618ce",
+    "semantic_hash": ""
+  },
+  "lib/core/design_system/lf.dart": {
+    "mtime": 1795971190.0444076,
+    "seen": 1795971422.7318134,
+    "ast_hash": "28bd3fd50a4ccf8ec3449af0a1709743",
+    "semantic_hash": ""
+  },
+  "lib/core/design_system/lf_tema.dart": {
+    "mtime": 1795463712.0779188,
+    "seen": 1795464586.8960705,
+    "ast_hash": "c8d933f2c5a2528b67637636ac00eec3",
+    "semantic_hash": ""
+  },
+  "lib/core/design_system/lf_tokens.dart": {
+    "mtime": 1795927941.23728,
+    "seen": 1795928285.9669795,
+    "ast_hash": "bea705ad0149f5a03cb434a1bff2a148",
+    "semantic_hash": ""
+  },
+  "lib/core/sessao/sessao.dart": {
+    "mtime": 1795975481.5720384,
+    "seen": 1795975739.7678297,
+    "ast_hash": "5418ce9744e1fc87109e718e5866d01f",
+    "semantic_hash": ""
+  },
+  "lib/core/util/formatos.dart": {
+    "mtime": 1795398401.7441225,
+    "seen": 1795460662.0075266,
+    "ast_hash": "5a800440ddccf8baad91a561c45878da",
+    "semantic_hash": ""
+  },
+  "lib/dados/exemplos.dart": {
+    "mtime": 1795978786.8087318,
+    "seen": 1795978807.0785375,
+    "ast_hash": "bb49c31127f3ee0dcc3c019eee2902a1",
+    "semantic_hash": ""
+  },
+  "lib/dados/modelos.dart": {
+    "mtime": 1795975461.330726,
+    "seen": 1795975739.7678297,
+    "ast_hash": "e69b0c80ac532b9d717057e2c9e56e45",
+    "semantic_hash": ""
+  },
+  "lib/main.dart": {
+    "mtime": 1795398279.0361521,
+    "seen": 1795460662.0075266,
+    "ast_hash": "ff8fb46bcaf6e83b0219a111d4a5c5c8",
+    "semantic_hash": ""
+  },
+  "lib/modulos/em_construcao_tela.dart": {
+    "mtime": 1795398185.7559323,
+    "seen": 1795460662.0075266,
+    "ast_hash": "664b4366b57cf52dc946de3f18cf5143",
+    "semantic_hash": ""
+  },
+  "lib/modulos/intranet/comunicacao/comunicacao_tela.dart": {
+    "mtime": 1795722933.8921626,
+    "seen": 1795723115.6818407,
+    "ast_hash": "4afef5788421f7e22c223e74b4c756e8",
+    "semantic_hash": ""
+  },
+  "lib/modulos/intranet/comunicacao/comunicado_tela.dart": {
+    "mtime": 1795929415.6091528,
+    "seen": 1795930434.3481739,
+    "ast_hash": "3e3a4ea47764b3d05b7c43925b4594d5",
+    "semantic_hash": ""
+  },
+  "lib/modulos/intranet/comunicacao/novo_comunicado_tela.dart": {
+    "mtime": 1795929461.0533116,
+    "seen": 1795930434.3481739,
+    "ast_hash": "60249efa807e5974944293a923b4f0d8",
+    "semantic_hash": ""
+  },
+  "lib/modulos/intranet/inicio/cartoes_inicio.dart": {
+    "mtime": 1795978622.3201983,
+    "seen": 1795978646.8053975,
+    "ast_hash": "1c803b04d1e60aef3906a97fea8da006",
+    "semantic_hash": ""
+  },
+  "lib/modulos/intranet/inicio/inicio_tela.dart": {
+    "mtime": 1795978611.5205696,
+    "seen": 1795978646.8053975,
+    "ast_hash": "c2d6dc354acf162387fc323aa5ec50b4",
+    "semantic_hash": ""
+  },
+  "test/acesso_test.dart": {
+    "mtime": 1795978630.1743596,
+    "seen": 1795978646.8053975,
+    "ast_hash": "ada7526e59796166a55d111baf5255a3",
+    "semantic_hash": ""
+  },
+  "test/comunicacao_test.dart": {
+    "mtime": 1795463732.6384795,
+    "seen": 1795464586.8960705,
+    "ast_hash": "9f937cd120d8510f5aae5979a20f7947",
+    "semantic_hash": ""
+  },
+  "web/manifest.json": {
+    "mtime": 1795397859.474033,
+    "seen": 1795460662.0075266,
+    "ast_hash": "7baaf42a40f3f3917c96d87d3a61f493",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1795397859.4631476,
+    "seen": 1795460662.0075266,
+    "ast_hash": "0028ea77a4901c06faa39f7a86c26af8",
+    "semantic_hash": ""
+  },
+  "analysis_options.yaml": {
+    "mtime": 1795397859.400726,
+    "seen": 1795460662.0075266,
+    "ast_hash": "cc23c9e4e627fdd0f567aeb5b8718745",
+    "semantic_hash": ""
+  },
+  "pubspec.yaml": {
+    "mtime": 1795398401.672005,
+    "seen": 1795460662.0075266,
+    "ast_hash": "2d8b0d052c09757fa4578441f8856d83",
+    "semantic_hash": ""
+  },
+  "web/index.html": {
+    "mtime": 1795397859.474033,
+    "seen": 1795460662.0075266,
+    "ast_hash": "3444241ee379d7121d1676e6783793be",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/res/mipmap-hdpi/ic_launcher.png": {
+    "mtime": 1788452515.0981545,
+    "seen": 1795460662.0075266,
+    "ast_hash": "13e9c72ec37fac220397aa819fa1ef2d",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/res/mipmap-mdpi/ic_launcher.png": {
+    "mtime": 1788452515.11138,
+    "seen": 1795460662.0075266,
+    "ast_hash": "6270344430679711b81476e29878caa7",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/res/mipmap-xhdpi/ic_launcher.png": {
+    "mtime": 1788452515.1243603,
+    "seen": 1795460662.0075266,
+    "ast_hash": "a0a8db5985280b3679d99a820ae2db79",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png": {
+    "mtime": 1788452515.138816,
+    "seen": 1795460662.0075266,
+    "ast_hash": "afe1b655b9f32da22f9a4301bb8e6ba8",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png": {
+    "mtime": 1788452515.1528902,
+    "seen": 1795460662.0075266,
+    "ast_hash": "57838d52c318faff743130c3fcfae0c6",
+    "semantic_hash": ""
+  },
+  "web/favicon.png": {
+    "mtime": 1788452515.8476143,
+    "seen": 1795460662.0075266,
+    "ast_hash": "5dcef449791fa27946b3d35ad8803796",
+    "semantic_hash": ""
+  },
+  "web/icons/Icon-192.png": {
+    "mtime": 1788452515.8735645,
+    "seen": 1795460662.0075266,
+    "ast_hash": "ac9a721a12bbc803b44f645561ecb1e1",
+    "semantic_hash": ""
+  },
+  "web/icons/Icon-512.png": {
+    "mtime": 1788452515.8775878,
+    "seen": 1795460662.0075266,
+    "ast_hash": "96e752610906ba2a93c65f8abe1645f1",
+    "semantic_hash": ""
+  },
+  "web/icons/Icon-maskable-192.png": {
+    "mtime": 1788453336.5337715,
+    "seen": 1795460662.0075266,
+    "ast_hash": "c457ef57daa1d16f64b27b786ec2ea3c",
+    "semantic_hash": ""
+  },
+  "web/icons/Icon-maskable-512.png": {
+    "mtime": 1788453336.5327754,
+    "seen": 1795460662.0075266,
+    "ast_hash": "301a7604d45b3e739efc881eb04896ea",
+    "semantic_hash": ""
+  },
+  "lib/core/design_system/componentes/lf_capa.dart": {
+    "mtime": 1795626466.5570514,
+    "seen": 1795626560.453976,
+    "ast_hash": "78442852f9324cb8693eba168d91dd30",
+    "semantic_hash": ""
+  },
+  "lib/core/design_system/componentes/lf_reacao.dart": {
+    "mtime": 1795626483.2981033,
+    "seen": 1795626560.453976,
+    "ast_hash": "79010b01654f00f8565db66474e204d7",
+    "semantic_hash": ""
+  },
+  "lib/dados/capa.dart": {
+    "mtime": 1795626468.1252074,
+    "seen": 1795626560.453976,
+    "ast_hash": "ec637d37cc17fc663eac4df54ffc3e4e",
+    "semantic_hash": ""
+  },
+  "test/design_system_test.dart": {
+    "mtime": 1795928144.666709,
+    "seen": 1795928285.9669795,
+    "ast_hash": "dc78ac04abe0d607a6771035d1592f7e",
+    "semantic_hash": ""
+  },
+  "test/inicio_v3_test.dart": {
+    "mtime": 1795627017.147288,
+    "seen": 1795627049.7103133,
+    "ast_hash": "72abb68c4bf8b46720c8386f2785c714",
+    "semantic_hash": ""
+  },
+  "lib/modulos/admin/admin_modulos_tela.dart": {
+    "mtime": 1795978627.5242062,
+    "seen": 1795978646.8053975,
+    "ast_hash": "f099c3e466605628035c3d3e81bd4015",
+    "semantic_hash": ""
+  },
+  "lib/modulos/admin/admin_usuarios_tela.dart": {
+    "mtime": 1795728303.1044846,
+    "seen": 1795928285.9669795,
+    "ast_hash": "c25865c8a47e236228c26a46a731765c",
+    "semantic_hash": ""
+  },
+  "lib/modulos/conheca/conheca_tela.dart": {
+    "mtime": 1795978627.8754134,
+    "seen": 1795978646.8053975,
+    "ast_hash": "90848bab5964f297c85ee7ba7ec02229",
+    "semantic_hash": ""
+  },
+  "lib/modulos/intranet/aniversariantes/aniversariantes_tela.dart": {
+    "mtime": 1795928060.9689653,
+    "seen": 1795928285.9669795,
+    "ast_hash": "c48c76fc45fbf6d458ce24c0de58cea7",
+    "semantic_hash": ""
+  },
+  "lib/modulos/intranet/diretorio/diretorio_tela.dart": {
+    "mtime": 1795929634.9848409,
+    "seen": 1795930434.3481739,
+    "ast_hash": "343244a8977a35a18be341486ffd4829",
+    "semantic_hash": ""
+  },
+  "lib/modulos/intranet/diretorio/ficha_pessoa_tela.dart": {
+    "mtime": 1795928099.3150287,
+    "seen": 1795928285.9669795,
+    "ast_hash": "3c9ff9c8d6e081e36a4a35ca6acf2099",
+    "semantic_hash": ""
+  },
+  "lib/modulos/intranet/humorometro/humorometro_tela.dart": {
+    "mtime": 1795928488.5324998,
+    "seen": 1795928987.028438,
+    "ast_hash": "077da3b8643d882dbfc66aaa0a88db81",
+    "semantic_hash": ""
+  },
+  "test/intranet_test.dart": {
+    "mtime": 1795978706.28926,
+    "seen": 1795978807.0785375,
+    "ast_hash": "fa6f336edf2eb6ec5bb620bba02d4668",
+    "semantic_hash": ""
+  },
+  "lib/core/design_system/componentes/lf_abas.dart": {
+    "mtime": 1795976126.225837,
+    "seen": 1795976743.077318,
+    "ast_hash": "a956d83d85d797b016170fd79a8d5571",
+    "semantic_hash": ""
+  },
+  "lib/core/design_system/componentes/lf_padrao_v2.dart": {
+    "mtime": 1795928192.7802167,
+    "seen": 1795928285.9669795,
+    "ast_hash": "5ab3b9a6251405d68210d27ac2eaf3b8",
+    "semantic_hash": ""
+  },
+  "lib/core/design_system/componentes/lf_visualizador.dart": {
+    "mtime": 1795971184.1411488,
+    "seen": 1795971422.7318134,
+    "ast_hash": "b24415f4d7504ae84e51f894e8ec6162",
+    "semantic_hash": ""
+  },
+  "lib/modulos/intranet/biblioteca/biblioteca_tela.dart": {
+    "mtime": 1795971274.6741512,
+    "seen": 1795971422.7318134,
+    "ast_hash": "57a8abb695c11f53e64551dba57bd615",
+    "semantic_hash": ""
+  },
+  "lib/modulos/intranet/inicio/foto_exemplo.dart": {
+    "mtime": 1795971333.126206,
+    "seen": 1795971422.7318134,
+    "ast_hash": "a2957cc7d21299f12f670ceb947a7294",
+    "semantic_hash": ""
+  },
+  "lib/modulos/intranet/sobre/sobre_tela.dart": {
+    "mtime": 1795971416.2450945,
+    "seen": 1795971422.7318134,
+    "ast_hash": "cf4bde878e622874e2e77f323d4b15e6",
+    "semantic_hash": ""
+  },
+  "test/f10_test.dart": {
+    "mtime": 1795971387.9492016,
+    "seen": 1795971422.7318134,
+    "ast_hash": "3dbed90915fa9ae96a350e804eee36c1",
+    "semantic_hash": ""
+  },
+  "prints-f10/biblioteca-admin-1440.png": {
+    "mtime": 1795972026.0117066,
+    "seen": 1795972588.9147213,
+    "ast_hash": "80c1ec3bd86530e1023a89577fb7b37c",
+    "semantic_hash": ""
+  },
+  "prints-f10/biblioteca-colab-375.png": {
+    "mtime": 1795972574.4245014,
+    "seen": 1795972588.9147213,
+    "ast_hash": "f0436dd2f9c8a08f82abfa3f9a5d5e59",
+    "semantic_hash": ""
+  },
+  "prints-f10/inicio-admin-1440.png": {
+    "mtime": 1795971916.7491488,
+    "seen": 1795972588.9147213,
+    "ast_hash": "5dd79584e01d66724886fdbe2cb9c968",
+    "semantic_hash": ""
+  },
+  "prints-f10/inicio-colab-375.png": {
+    "mtime": 1795972463.2183495,
+    "seen": 1795972588.9147213,
+    "ast_hash": "a1f14c0aa427c9d942bcc06c4a4cfa0e",
+    "semantic_hash": ""
+  },
+  "prints-f10/sobre-admin-1440.png": {
+    "mtime": 1795971968.9657278,
+    "seen": 1795972588.9147213,
+    "ast_hash": "90437e4ca8c6d7c80709c89a2842f2f6",
+    "semantic_hash": ""
+  },
+  "prints-f10/sobre-colab-375.png": {
+    "mtime": 1795972522.3671284,
+    "seen": 1795972588.9147213,
+    "ast_hash": "bc9d070bfa0d7820056a2999dffd32d2",
+    "semantic_hash": ""
+  },
+  "prints-f10/visualizador.png": {
+    "mtime": 1795972380.2872686,
+    "seen": 1795972588.9147213,
+    "ast_hash": "4b80ab5b4a67c03a2802e62bdc4f5739",
+    "semantic_hash": ""
+  },
+  "lib/modulos/intranet/agenda/agenda_tela.dart": {
+    "mtime": 1795976479.1385972,
+    "seen": 1795976743.077318,
+    "ast_hash": "a53bec97c9eac543149fe810b7b09416",
+    "semantic_hash": ""
+  },
+  "lib/modulos/intranet/galeria/galeria_album_tela.dart": {
+    "mtime": 1795975585.6933901,
+    "seen": 1795975739.7678297,
+    "ast_hash": "89ad6761ba2a8c1d1965e5ebf0ac6a88",
+    "semantic_hash": ""
+  },
+  "lib/modulos/intranet/galeria/galeria_tela.dart": {
+    "mtime": 1795975488.4722307,
+    "seen": 1795975739.7678297,
+    "ast_hash": "082757dead115aecb377ea03c0683ebe",
+    "semantic_hash": ""
+  },
+  "lib/modulos/intranet/tarefas/tarefas_tela.dart": {
+    "mtime": 1795975533.7419152,
+    "seen": 1795975739.7678297,
+    "ast_hash": "ad2c947804971657d2d59413fa7d9832",
+    "semantic_hash": ""
+  },
+  "test/f11_test.dart": {
+    "mtime": 1795978630.1743596,
+    "seen": 1795978646.8053975,
+    "ast_hash": "fbac03a330dc4622cccabd017b8cce4c",
+    "semantic_hash": ""
+  },
+  "prints-f11/f11-agenda-admin-1440.png": {
+    "mtime": 1795976013.9947748,
+    "seen": 1795976743.077318,
+    "ast_hash": "21b19f1d9a4def9ab0b85a225c8f7bfb",
+    "semantic_hash": ""
+  },
+  "prints-f11/f11-agenda-colab-375.png": {
+    "mtime": 1795976736.67478,
+    "seen": 1795976743.077318,
+    "ast_hash": "137d54edcfab623bcdd8855a952bec5d",
+    "semantic_hash": ""
+  },
+  "prints-f11/f11-album-admin-1440.png": {
+    "mtime": 1795975980.2204401,
+    "seen": 1795976743.077318,
+    "ast_hash": "4aa314d42130ef40ebf10e41fe915816",
+    "semantic_hash": ""
+  },
+  "prints-f11/f11-galeria-admin-1440.png": {
+    "mtime": 1795975918.1908522,
+    "seen": 1795976743.077318,
+    "ast_hash": "ab748d1b4d5a3b270da865ce0c756dd6",
+    "semantic_hash": ""
+  },
+  "prints-f11/f11-galeria-colab-375.png": {
+    "mtime": 1795976594.079162,
+    "seen": 1795976743.077318,
+    "ast_hash": "08731ca7dd4f74fdc11f05bd94bca2a2",
+    "semantic_hash": ""
+  },
+  "prints-f11/f11-salas-admin-1440.png": {
+    "mtime": 1795976480.2788925,
+    "seen": 1795976743.077318,
+    "ast_hash": "99954923a3cc1762c1b40363a55e8a34",
+    "semantic_hash": ""
+  },
+  "prints-f11/f11-tarefas-admin-1440.png": {
+    "mtime": 1795976211.2987,
+    "seen": 1795976743.077318,
+    "ast_hash": "0b4a3751ea3eee11b1e29704945c1495",
+    "semantic_hash": ""
+  },
+  "prints-f11/f11-tarefas-colab-375.png": {
+    "mtime": 1795976696.754551,
+    "seen": 1795976743.077318,
+    "ast_hash": "b6acdbee82a70413c009505f3cab6e78",
+    "semantic_hash": ""
+  },
+  "test/f12_test.dart": {
+    "mtime": 1795978738.869265,
+    "seen": 1795978807.0785375,
+    "ast_hash": "90acd5e7df38a5f6fb4f917868bdca9c",
+    "semantic_hash": ""
+  },
+  "prints-f12/f12-horizonte-menu-1440.png": {
+    "mtime": 1795978961.9259562,
+    "seen": 1795979331.8074574,
+    "ast_hash": "2a88419709515264bc14d790fc9c91f8",
+    "semantic_hash": ""
+  },
+  "prints-f12/f12-horizonte-modulos-1440.png": {
+    "mtime": 1795979172.7737212,
+    "seen": 1795979331.8074574,
+    "ast_hash": "4864cdf7b52499bc5787fa75cb6beb72",
+    "semantic_hash": ""
+  },
+  "prints-f12/f12-redevia-admin-inicio-1440.png": {
+    "mtime": 1795978995.2548497,
+    "seen": 1795979331.8074574,
+    "ast_hash": "6da3cadbb5ca4204966117d0a5e86c19",
+    "semantic_hash": ""
+  },
+  "prints-f12/f12-redevia-colab-inicio-1440.png": {
+    "mtime": 1795979035.521692,
+    "seen": 1795979331.8074574,
+    "ast_hash": "0cf1fde806f96dc7602a7e93b3d474d3",
+    "semantic_hash": ""
+  },
+  "prints-f12/lado-a-lado-admin-inicio.png": {
+    "mtime": 1795979192.9804857,
+    "seen": 1795979331.8074574,
+    "ast_hash": "ec62aa173c2d353815fe679731c0c4fe",
+    "semantic_hash": ""
+  },
+  "prints-f12/lado-a-lado-colab-inicio.png": {
+    "mtime": 1795979193.106678,
+    "seen": 1795979331.8074574,
+    "ast_hash": "f35490dce57358a220459f7e4e58651e",
+    "semantic_hash": ""
+  },
+  "prints-f12/mockup-mosaico-sem-intranet.png": {
+    "mtime": 1795978227.470751,
+    "seen": 1795979331.8074574,
+    "ast_hash": "694a93d6ddcdac90ecb0661790876954",
+    "semantic_hash": ""
+  },
+  "prints-f12/mockup-sem-intranet-admin-1440.png": {
+    "mtime": 1795978224.1426086,
+    "seen": 1795979331.8074574,
+    "ast_hash": "24b2ffb9a9907e853e38a3b43f76e6f0",
+    "semantic_hash": ""
+  },
+  "prints-f12/mockup-sem-intranet-colab-1440.png": {
+    "mtime": 1795978226.9361997,
+    "seen": 1795979331.8074574,
+    "ast_hash": "6bb02cf3e81e74fd32a2bdb2e9c48f67",
+    "semantic_hash": ""
+  }
+}

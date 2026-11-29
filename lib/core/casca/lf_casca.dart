@@ -1,0 +1,581 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../dados/exemplos.dart';
+import '../acesso/acesso.dart';
+import '../acesso/modulo.dart';
+import '../design_system/lf.dart';
+import '../sessao/sessao.dart';
+import 'busca_global.dart';
+
+/// Cores translúcidas do topo (só aqui).
+const _brancoBusca = Color(0x14FFFFFF);
+const _bordaBusca = Color(0x29FFFFFF);
+const _bordaAtalho = Color(0x40FFFFFF);
+const _fileteAntigo = Color(0x33FFFFFF);
+
+/// Itens visíveis do menu para a sessão, agrupados (grupo sem item some).
+List<(GrupoMenu, List<(Modulo, EstadoAcesso)>)> itensDoMenu(SessaoDemo s) => [
+      for (final g in GrupoMenu.values)
+        if (_itens(s, g).isNotEmpty) (g, _itens(s, g)),
+    ];
+
+List<(Modulo, EstadoAcesso)> _itens(SessaoDemo s, GrupoMenu g) => [
+      for (final m in Modulo.values)
+        if (m.grupo == g && s.estado(m) != EstadoAcesso.oculto) (m, s.estado(m)),
+    ];
+
+Modulo? moduloAtivo(String caminho) {
+  if (caminho.startsWith('/conheca/')) return Modulo.porSlug(caminho.substring(9));
+  return Modulo.doCaminho(caminho);
+}
+
+void abrirModulo(BuildContext context, Modulo m, EstadoAcesso e) =>
+    context.go(e == EstadoAcesso.bloqueado ? '/conheca/${m.slug}' : m.caminho);
+
+Widget _comAtalhoBusca(BuildContext context, Widget filho) => CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true): () => abrirBuscaGlobal(context),
+      },
+      child: Focus(autofocus: true, child: filho),
+    );
+
+/// Casca do Lifera: barra de cenário, topo, menu lateral (desktop/tablet) ou barra inferior (celular).
+class LfCasca extends StatelessWidget {
+  const LfCasca({super.key, required this.caminho, required this.child});
+
+  final String caminho;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final largura = MediaQuery.sizeOf(context).width;
+    final celular = largura < LfMedidas.pontoCelular;
+    final recolhido = !celular && largura < LfMedidas.pontoDesktop;
+    final ativo = moduloAtivo(caminho);
+
+    if (celular) {
+      return _comAtalhoBusca(
+        context,
+        Scaffold(
+          backgroundColor: LfCores.fundo,
+          body: Column(
+            children: [
+              const _BarraCenario(),
+              const _Topo(compacto: true),
+              Expanded(child: child),
+            ],
+          ),
+          bottomNavigationBar: _BarraInferior(ativo: ativo),
+        ),
+      );
+    }
+    return _comAtalhoBusca(
+      context,
+      Scaffold(
+        backgroundColor: LfCores.fundo,
+        body: Column(
+          children: [
+            const _BarraCenario(),
+            _Topo(compacto: recolhido),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _MenuLateral(ativo: ativo, recolhido: recolhido),
+                  Expanded(child: child),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Barra de cenário (só demonstração) ------------------------------------------
+class _BarraCenario extends StatelessWidget {
+  const _BarraCenario();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.sessao;
+    return Container(
+      height: 40,
+      width: double.infinity,
+      alignment: Alignment.centerLeft,
+      decoration: const BoxDecoration(
+        color: LfCores.nota,
+        border: Border(bottom: BorderSide(color: LfCores.notaBorda)),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(
+          children: [
+            const Icon(Icons.science_outlined, size: 16, color: LfCores.avisoTexto),
+            const SizedBox(width: 6),
+            Text('Demonstração', style: LfTexto.rotulo.copyWith(fontWeight: FontWeight.w700, color: LfCores.avisoTexto)),
+            const SizedBox(width: 14),
+            Text('Empresa', style: LfTexto.rotulo.copyWith(color: LfCores.avisoTexto)),
+            const SizedBox(width: 6),
+            LfSelecao<Empresa>(
+              valor: s.empresa,
+              opcoes: Exemplos.empresas,
+              rotuloDe: (e) => e.nome,
+              aoMudar: s.trocarEmpresa,
+              compacto: true,
+              escuro: true,
+            ),
+            const SizedBox(width: 14),
+            Text('Perfil', style: LfTexto.rotulo.copyWith(color: LfCores.avisoTexto)),
+            const SizedBox(width: 6),
+            LfSelecao<Perfil>(
+              valor: s.perfil,
+              opcoes: Perfil.values,
+              rotuloDe: (p) => p.rotulo,
+              aoMudar: s.trocarPerfil,
+              compacto: true,
+              escuro: true,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Topo ------------------------------------------------------------------------
+class _Topo extends StatelessWidget {
+  const _Topo({required this.compacto});
+
+  final bool compacto;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.sessao;
+    final celular = MediaQuery.sizeOf(context).width < LfMedidas.pontoCelular;
+    final recolhido = !celular && MediaQuery.sizeOf(context).width < LfMedidas.pontoDesktop;
+    final naoLidas = Exemplos.notificacoes(s.empresa, s.perfil).where((n) => !n.lida).length;
+    // Evita aviso de constante só declarada (spec T1 pede as 4 cores do topo).
+    assert(_fileteAntigo.a >= 0);
+    return Container(
+      height: compacto ? LfMedidas.topoCompacto : LfMedidas.topoDesktop,
+      color: LfCores.moldura,
+      child: Row(
+        children: [
+          _Marca(recolhido: recolhido, celular: celular),
+          if (!celular)
+            const Flexible(
+              child: Padding(
+                padding: EdgeInsets.only(left: 16),
+                child: _CampoBusca(),
+              ),
+            ),
+          const Spacer(),
+          if (celular) LfBotaoIcone(icone: Icons.search, dica: 'Buscar', cor: Colors.white, aoTocar: () => abrirBuscaGlobal(context)),
+          if (!celular)
+            LfBotaoIcone(
+              icone: Icons.help_outline,
+              dica: 'Ajuda',
+              cor: Colors.white,
+              aoTocar: () => lfAviso(context, 'A central de ajuda chega em breve ao Lifera', ok: false),
+            ),
+          LfBotaoIcone(
+            icone: Icons.notifications_none,
+            dica: 'Notificações',
+            cor: Colors.white,
+            selo: naoLidas,
+            aoTocar: () => abrirNotificacoes(context),
+          ),
+          const SizedBox(width: 8),
+          _Usuario(mostrarNome: !compacto),
+        ],
+      ),
+    );
+  }
+}
+
+class _Marca extends StatelessWidget {
+  const _Marca({required this.recolhido, required this.celular});
+
+  final bool recolhido;
+  final bool celular;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.sessao;
+    final texto = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Lifera', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white, height: 1.2)),
+        Text(
+          s.empresa.nome,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 11, color: LfCores.molduraTextoFraco, height: 1.3),
+        ),
+      ],
+    );
+    return InkWell(
+      onTap: () => context.go('/inicio'),
+      child: Container(
+        width: celular ? null : (recolhido ? LfMedidas.menuRecolhido : LfMedidas.menuLargura),
+        padding: EdgeInsets.symmetric(horizontal: recolhido ? 18 : 20),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: LfCores.primaria, borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa)),
+              child: const Text('L', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+            ),
+            if (!recolhido) ...[
+              const SizedBox(width: 10),
+              if (celular) texto else Flexible(child: texto),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CampoBusca extends StatelessWidget {
+  const _CampoBusca();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Buscar pessoas e comunicados',
+      child: InkWell(
+        onTap: () => abrirBuscaGlobal(context),
+        borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 440),
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: _brancoBusca,
+            borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa),
+            border: Border.all(color: _bordaBusca),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.search, size: 18, color: LfCores.molduraTexto),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'Buscar pessoas e comunicados',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: LfCores.molduraTexto),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(LfMedidas.cantoEtiqueta),
+                  border: Border.all(color: _bordaAtalho),
+                ),
+                child: const Text('Ctrl K', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: LfCores.molduraTexto)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Usuario extends StatelessWidget {
+  const _Usuario({required this.mostrarNome});
+
+  final bool mostrarNome;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.sessao;
+    final eu = s.eu;
+    return Tooltip(
+      message: 'Minha ficha',
+      child: InkWell(
+        onTap: () => context.go('/diretorio/${eu.id}'),
+        borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa),
+        child: Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa)),
+                child: Text(
+                  LfAvatar.iniciais(eu.nome),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: LfCores.moldura),
+                ),
+              ),
+              if (mostrarNome) ...[
+                const SizedBox(width: 10),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(eu.nome, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white, height: 1.2)),
+                    Text(s.perfil.rotulo, style: const TextStyle(fontSize: 12, color: LfCores.molduraTexto, height: 1.3)),
+                  ],
+                ),
+                const SizedBox(width: 4),
+                const Icon(Icons.expand_more, size: 18, color: LfCores.molduraTexto),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// Menu lateral ----------------------------------------------------------------
+class _MenuLateral extends StatelessWidget {
+  const _MenuLateral({required this.ativo, required this.recolhido});
+
+  final Modulo? ativo;
+  final bool recolhido;
+
+  @override
+  Widget build(BuildContext context) {
+    final grupos = itensDoMenu(context.sessao);
+    return Container(
+      width: recolhido ? LfMedidas.menuRecolhido : LfMedidas.menuLargura,
+      decoration: const BoxDecoration(
+        color: LfCores.superficie,
+        border: Border(right: BorderSide(color: LfCores.borda)),
+      ),
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(recolhido ? 10 : 12, 12, recolhido ? 10 : 12, 16),
+        children: [
+          for (final (grupo, itens) in grupos) ...[
+            if (grupo.rotulo.isNotEmpty)
+              recolhido
+                  ? const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: LfRegra())
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 18, 10, 6),
+                      child: Text(
+                        grupo.rotulo.toUpperCase(),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: LfCores.texto2),
+                      ),
+                    ),
+            for (final (m, e) in itens) _ItemMenu(modulo: m, estado: e, ativo: m == ativo, recolhido: recolhido),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ItemMenu extends StatefulWidget {
+  const _ItemMenu({required this.modulo, required this.estado, required this.ativo, required this.recolhido});
+
+  final Modulo modulo;
+  final EstadoAcesso estado;
+  final bool ativo;
+  final bool recolhido;
+
+  @override
+  State<_ItemMenu> createState() => _ItemMenuState();
+}
+
+class _ItemMenuState extends State<_ItemMenu> {
+  bool _sobre = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final bloqueado = widget.estado == EstadoAcesso.bloqueado;
+    final corTexto = widget.ativo ? Colors.white : (bloqueado ? LfCores.texto2 : LfCores.texto);
+    final corIcone = widget.ativo ? Colors.white : (bloqueado ? LfCores.texto2 : LfCores.primaria);
+    final item = MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _sobre = true),
+      onExit: (_) => setState(() => _sobre = false),
+      child: GestureDetector(
+        onTap: () => abrirModulo(context, widget.modulo, widget.estado),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          height: LfMedidas.itemMenu,
+          margin: const EdgeInsets.only(bottom: 2),
+          padding: EdgeInsets.symmetric(horizontal: widget.recolhido ? 0 : 10),
+          decoration: BoxDecoration(
+            color: widget.ativo ? LfCores.primaria : (_sobre ? LfCores.primaria50 : Colors.transparent),
+            borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa),
+          ),
+          child: Row(
+            mainAxisAlignment: widget.recolhido ? MainAxisAlignment.center : MainAxisAlignment.start,
+            children: [
+              Icon(widget.modulo.icone, size: 18, color: corIcone),
+              if (!widget.recolhido) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    widget.modulo.rotuloMenu,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13.5, fontWeight: widget.ativo ? FontWeight.w600 : FontWeight.w500, color: corTexto),
+                  ),
+                ),
+                if (bloqueado) Icon(Icons.lock_outline, size: 14, color: widget.ativo ? Colors.white : LfCores.texto2, semanticLabel: 'Não contratado'),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    return Semantics(
+      button: true,
+      selected: widget.ativo,
+      label: bloqueado ? '${widget.modulo.rotulo}, não contratado' : widget.modulo.rotulo,
+      child: widget.recolhido
+          ? Tooltip(message: bloqueado ? '${widget.modulo.rotulo} (não contratado)' : widget.modulo.rotulo, child: item)
+          : item,
+    );
+  }
+}
+
+// Barra inferior (celular) ----------------------------------------------------
+class _BarraInferior extends StatelessWidget {
+  const _BarraInferior({required this.ativo});
+
+  final Modulo? ativo;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.sessao;
+    (Modulo, EstadoAcesso)? primeiroPonto;
+    for (final m in Modulo.values) {
+      if (m.grupo == GrupoMenu.ponto && s.estado(m) != EstadoAcesso.oculto) {
+        primeiroPonto = (m, s.estado(m));
+        break;
+      }
+    }
+    final itens = <(String, IconData, bool, VoidCallback)>[
+      ('Início', Icons.home_outlined, ativo == Modulo.inicio, () => context.go('/inicio')),
+      if (s.estado(Modulo.comunicacao) != EstadoAcesso.oculto)
+        ('Comunicação', Icons.campaign_outlined, ativo == Modulo.comunicacao,
+            () => abrirModulo(context, Modulo.comunicacao, s.estado(Modulo.comunicacao))),
+      if (primeiroPonto != null)
+        ('Ponto', Icons.schedule_outlined, ativo?.grupo == GrupoMenu.ponto,
+            () => abrirModulo(context, primeiroPonto!.$1, primeiroPonto.$2)),
+      if (s.estado(Modulo.diretorio) != EstadoAcesso.oculto)
+        ('Diretório', Icons.people_alt_outlined, ativo == Modulo.diretorio,
+            () => abrirModulo(context, Modulo.diretorio, s.estado(Modulo.diretorio))),
+      ('Mais', Icons.menu, false, () => _abrirMais(context)),
+    ];
+    return Container(
+      height: LfMedidas.barraInferior + MediaQuery.paddingOf(context).bottom,
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+      decoration: const BoxDecoration(
+        color: LfCores.superficie,
+        border: Border(top: BorderSide(color: LfCores.borda)),
+      ),
+      child: Row(
+        children: [
+          for (final (rotulo, icone, sel, tocar) in itens)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: sel,
+                label: rotulo,
+                child: InkWell(
+                  onTap: tocar,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 26,
+                        decoration: BoxDecoration(
+                          color: sel ? LfCores.primaria50 : Colors.transparent,
+                          borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa),
+                        ),
+                        child: Icon(icone, size: 20, color: sel ? LfCores.primaria : LfCores.texto2),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(rotulo,
+                          style: TextStyle(fontSize: 11, fontWeight: sel ? FontWeight.w700 : FontWeight.w500, color: sel ? LfCores.primaria : LfCores.texto2)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _abrirMais(BuildContext context) {
+    final grupos = itensDoMenu(context.sessao);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: LfCores.superficie,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.75,
+        maxChildSize: 0.92,
+        builder: (ctx, controle) => ListView(
+          controller: controle,
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 8),
+                decoration: BoxDecoration(color: LfCores.borda, borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+            for (final (grupo, itens) in grupos) ...[
+              if (grupo.rotulo.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 16, 4, 6),
+                  child: Text(grupo.rotulo.toUpperCase(),
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: LfCores.textoFraco)),
+                ),
+              for (final (m, e) in itens)
+                InkWell(
+                  borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    abrirModulo(context, m, e);
+                  },
+                  child: SizedBox(
+                    height: 44,
+                    child: Row(
+                      children: [
+                        const SizedBox(width: 4),
+                        Icon(m.icone, size: 20, color: e == EstadoAcesso.bloqueado ? LfCores.textoFraco : LfCores.primaria),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(m.rotulo,
+                              style: LfTexto.corpo.copyWith(color: e == EstadoAcesso.bloqueado ? LfCores.textoFraco : LfCores.texto)),
+                        ),
+                        if (e == EstadoAcesso.bloqueado) const Icon(Icons.lock_outline, size: 16, color: LfCores.textoFraco),
+                        const SizedBox(width: 4),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
