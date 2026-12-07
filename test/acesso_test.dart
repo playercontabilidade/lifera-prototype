@@ -19,8 +19,8 @@ void main() {
     test('2. Colaborador + módulo não contratado → oculto', () {
       expect(Acesso.estado(Modulo.oportunidadesInternas, Perfil.colaborador, horizonte), EstadoAcesso.oculto);
     });
-    test('3. Colaborador + Escalas (sem permissão) em empresa que contratou tudo → oculto', () {
-      expect(Acesso.estado(Modulo.escalas, Perfil.colaborador, tudo), EstadoAcesso.oculto);
+    test('3. Colaborador + Escalas em empresa que contratou tudo → liberado', () {
+      expect(Acesso.estado(Modulo.escalas, Perfil.colaborador, tudo), EstadoAcesso.liberado);
     });
     test('4. Comunicação interna em empresa só com Espelho → oculto para Colaborador', () {
       expect(Acesso.estado(Modulo.comunicacao, Perfil.colaborador, soEspelho), EstadoAcesso.oculto);

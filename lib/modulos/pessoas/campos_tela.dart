@@ -52,6 +52,7 @@ class _CamposLocal {
 class _CamposTelaState extends State<CamposTela> {
   late List<_CamposLocal> _campos;
   var _iniciado = false;
+  String _busca = '';
 
   @override
   void didChangeDependencies() {
@@ -77,10 +78,13 @@ class _CamposTelaState extends State<CamposTela> {
   Widget build(BuildContext context) {
     final ativos = _campos.where((c) => c.ativo).toList();
     final obrig = ativos.where((c) => c.obrigatorio).length;
+    final filtrados = [for (final c in _campos) if (Fmt.casa(_busca, [c.nome])) c];
+    final buscaVazia = _busca.trim().isNotEmpty && filtrados.isEmpty;
 
     return PessoasMoldura(
       aba: 'campos',
       busca: 'Buscar campo',
+      aoBuscar: (v) => setState(() => _busca = v),
       hero: LfHeroi(
         cor: LfCores.primariaForte,
         icone: Icons.dynamic_form_outlined,
@@ -92,70 +96,82 @@ class _CamposTelaState extends State<CamposTela> {
         acao: LfBotao.claro(rotulo: 'Novo campo', icone: Icons.add, aoTocar: () => _novo(context)),
       ),
       principal: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        LfTituloGrupo('Campos', n: _campos.length),
-        Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: lfCaixa,
-          child: ReorderableListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            buildDefaultDragHandles: false,
-            itemCount: _campos.length,
-            onReorderItem: (a, b) => setState(() {
-              _campos.insert(b, _campos.removeAt(a));
-            }),
-            itemBuilder: (context, i) {
-              final c = _campos[i];
-              final (icone, _) = _metaTipo(c.tipo);
-              return Container(
-                key: ValueKey(c.id),
-                decoration: BoxDecoration(
-                  color: LfCores.superficie,
-                  border: i == 0 ? null : const Border(top: BorderSide(color: LfCores.regra)),
-                ),
-                padding: const EdgeInsets.fromLTRB(8, 10, 10, 10),
-                child: Row(children: [
-                  ReorderableDragStartListener(
-                    index: i,
-                    child: const MouseRegion(
-                      cursor: SystemMouseCursors.grab,
-                      child: Padding(
-                        padding: EdgeInsets.all(8),
-                        child: Icon(Icons.drag_indicator, size: 20, color: LfCores.texto2),
-                      ),
-                    ),
+        LfTituloGrupo('Campos', n: filtrados.length),
+        if (buscaVazia)
+          LfVazio(
+            icone: Icons.search_off,
+            titulo: 'Nenhum campo encontrado',
+            texto: 'Nada combina com "$_busca".',
+          )
+        else
+          Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: lfCaixa,
+            child: ReorderableListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
+              itemCount: filtrados.length,
+              onReorderItem: _busca.trim().isEmpty
+                  ? (a, b) => setState(() {
+                        _campos.insert(b, _campos.removeAt(a));
+                      })
+                  : (a, b) {},
+              itemBuilder: (context, i) {
+                final c = filtrados[i];
+                final (icone, _) = _metaTipo(c.tipo);
+                return Container(
+                  key: ValueKey(c.id),
+                  decoration: BoxDecoration(
+                    color: LfCores.superficie,
+                    border: i == 0 ? null : const Border(top: BorderSide(color: LfCores.regra)),
                   ),
-                  SizedBox(width: 22, child: Text('${i + 1}', style: LfTexto.rotulo)),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(
-                        c.nome,
-                        style: LfTexto.forte.copyWith(color: c.ativo ? LfCores.texto : LfCores.texto2),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      Wrap(spacing: 6, runSpacing: 4, children: [
-                        LfSelo(icone: icone, texto: c.tipo.rotulo),
-                        if (c.obrigatorio)
-                          const LfSelo(
-                            icone: Icons.priority_high,
-                            texto: 'Obrigatório',
-                            cor: LfCores.avisoTexto,
-                            fundo: LfCores.nota,
+                  padding: const EdgeInsets.fromLTRB(8, 10, 10, 10),
+                  child: Row(children: [
+                    if (_busca.trim().isEmpty)
+                      ReorderableDragStartListener(
+                        index: i,
+                        child: const MouseRegion(
+                          cursor: SystemMouseCursors.grab,
+                          child: Padding(
+                            padding: EdgeInsets.all(8),
+                            child: Icon(Icons.drag_indicator, size: 20, color: LfCores.texto2),
                           ),
-                        if (c.tipo == TipoCampo.selecao) Text('${c.opcoes.length} opções', style: LfTexto.rotulo),
+                        ),
+                      )
+                    else
+                      const SizedBox(width: 36),
+                    SizedBox(width: 22, child: Text('${_campos.indexOf(c) + 1}', style: LfTexto.rotulo)),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(
+                          c.nome,
+                          style: LfTexto.forte.copyWith(color: c.ativo ? LfCores.texto : LfCores.texto2),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 4),
+                        Wrap(spacing: 6, runSpacing: 4, children: [
+                          LfSelo(icone: icone, texto: c.tipo.rotulo),
+                          if (c.obrigatorio)
+                            const LfSelo(
+                              icone: Icons.priority_high,
+                              texto: 'Obrigatório',
+                              cor: LfCores.avisoTexto,
+                              fundo: LfCores.nota,
+                            ),
+                          if (c.tipo == TipoCampo.selecao) Text('${c.opcoes.length} opções', style: LfTexto.rotulo),
+                        ]),
                       ]),
-                    ]),
-                  ),
-                  Text(c.ativo ? 'Ativo' : 'Inativo', style: LfTexto.rotulo),
-                  Switch(value: c.ativo, onChanged: (v) => setState(() => c.ativo = v)),
-                  LfBotaoIcone(icone: Icons.edit_outlined, dica: 'Editar campo', aoTocar: () => _novo(context, titulo: 'Editar campo')),
-                ]),
-              );
-            },
+                    ),
+                    Text(c.ativo ? 'Ativo' : 'Inativo', style: LfTexto.rotulo),
+                    Switch(value: c.ativo, onChanged: (v) => setState(() => c.ativo = v)),
+                    LfBotaoIcone(icone: Icons.edit_outlined, dica: 'Editar campo', aoTocar: () => _novo(context, titulo: 'Editar campo')),
+                  ]),
+                );
+              },
+            ),
           ),
-        ),
         const SizedBox(height: 14),
         LfCartao(
           titulo: 'Legenda',

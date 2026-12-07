@@ -16,6 +16,7 @@ class DepartamentosTela extends StatefulWidget {
 
 class _DepartamentosTelaState extends State<DepartamentosTela> {
   int _sel = 0;
+  String _busca = '';
 
   void _departamento(BuildContext context, {String titulo = 'Novo departamento'}) {
     lfAbrirModal(
@@ -54,18 +55,33 @@ class _DepartamentosTelaState extends State<DepartamentosTela> {
   @override
   Widget build(BuildContext context) {
     final s = context.sessao;
-    final deps = s.departamentos;
+    final todos = s.departamentos;
     final pessoas = s.pessoas;
     final cargos = s.cargos;
-    final ativos = deps.where((d) => d.ativo).toList();
+    final deps = [
+      for (final d in todos)
+        if (Fmt.casa(_busca, [
+          d.nome,
+          d.descricao,
+          d.coordenadorId == null ? null : s.pessoa(d.coordenadorId!)?.nome,
+          ...cargos.where((c) => c.departamentoId == d.id).map((c) => c.nome),
+        ]))
+          d
+    ];
+    final ativos = todos.where((d) => d.ativo).toList();
     final cargosAtivos = ativos.fold<int>(0, (a, d) => a + cargos.where((c) => c.departamentoId == d.id).length);
     final semCoord = ativos.where((d) => d.coordenadorId == null).length;
-    final vazio = deps.isEmpty;
-    final d = vazio ? null : deps[_sel.clamp(0, deps.length - 1)];
+    final vazioLista = todos.isEmpty;
+    final buscaVazia = _busca.trim().isNotEmpty && deps.isEmpty;
+    final d = deps.isEmpty ? null : deps[_sel.clamp(0, deps.length - 1)];
 
     return PessoasMoldura(
       aba: 'deps',
       busca: 'Buscar departamento',
+      aoBuscar: (v) => setState(() {
+        _busca = v;
+        _sel = 0;
+      }),
       hero: LfHeroi(
         cor: LfCores.primaria,
         icone: Icons.account_tree_outlined,
@@ -78,11 +94,17 @@ class _DepartamentosTelaState extends State<DepartamentosTela> {
       ),
       principal: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         LfTituloGrupo('Departamentos', n: deps.length),
-        if (vazio)
+        if (vazioLista)
           LfVazio(
             icone: Icons.account_tree_outlined,
             titulo: 'Nenhum departamento ainda',
             acao: LfBotao(rotulo: 'Novo departamento', icone: Icons.add, aoTocar: () => _departamento(context)),
+          )
+        else if (buscaVazia)
+          LfVazio(
+            icone: Icons.search_off,
+            titulo: 'Nenhum departamento encontrado',
+            texto: 'Nada combina com "$_busca".',
           )
         else
           LfGrade(

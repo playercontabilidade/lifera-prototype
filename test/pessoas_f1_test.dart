@@ -39,9 +39,9 @@ void main() {
     expect(rhRede.firstWhere((i) => i.$1 == Modulo.pessoas).$2, EstadoAcesso.liberado);
   });
 
-  test('2 redirecionamento: /pessoas vai para departamentos', () {
+  test('2 redirecionamento: /pessoas vai para colaboradores', () {
     final s = SessaoDemo(empresa: Exemplos.construtora, perfil: Perfil.admin);
-    expect(redirecionar('/pessoas', s), '/pessoas/departamentos');
+    expect(redirecionar('/pessoas', s), '/pessoas/colaboradores');
   });
 
   testWidgets('3 departamentos na Horizonte', (tester) async {

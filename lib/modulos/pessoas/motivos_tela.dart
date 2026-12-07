@@ -19,6 +19,7 @@ class MotivosTela extends StatefulWidget {
 class _MotivosTelaState extends State<MotivosTela> {
   final Set<String> _inativos = {};
   TipoDesligamento? _filtro;
+  String _busca = '';
 
   bool _ativo(MotivoDesligamento m) => !_inativos.contains(m.id);
 
@@ -61,8 +62,9 @@ class _MotivosTelaState extends State<MotivosTela> {
     );
   }
 
-  Widget _grupo(TipoDesligamento t, List<MotivoDesligamento> todos) {
-    final itens = [for (final m in todos) if (m.tipo == t) m];
+  Widget _grupo(TipoDesligamento t, List<MotivoDesligamento> filtrados) {
+    final itens = [for (final m in filtrados) if (m.tipo == t) m];
+    if (itens.isEmpty) return const SizedBox.shrink();
     final (icone, cor, fundo) = _estilo(t);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       LfTituloGrupo('${t.rotulo}s', n: itens.length, topo: t == TipoDesligamento.voluntario ? 0 : 14),
@@ -114,10 +116,12 @@ class _MotivosTelaState extends State<MotivosTela> {
   @override
   Widget build(BuildContext context) {
     final s = context.sessao;
-    final motivos = s.motivosDesligamento;
-    final vol = motivos.where((m) => m.tipo == TipoDesligamento.voluntario).length;
-    final inv = motivos.length - vol;
-    final ativos = motivos.where(_ativo).length;
+    final todos = s.motivosDesligamento;
+    final motivos = [for (final m in todos) if (Fmt.casa(_busca, [m.descricao])) m];
+    final vol = todos.where((m) => m.tipo == TipoDesligamento.voluntario).length;
+    final inv = todos.length - vol;
+    final ativos = todos.where(_ativo).length;
+    final buscaVazia = _busca.trim().isNotEmpty && motivos.isEmpty;
 
     Pessoa? desligado;
     for (final p in s.pessoas) {
@@ -126,7 +130,7 @@ class _MotivosTelaState extends State<MotivosTela> {
     }
     MotivoDesligamento? motivoDesligado;
     if (desligado?.motivoDesligamentoId != null) {
-      for (final m in motivos) {
+      for (final m in todos) {
         if (m.id == desligado!.motivoDesligamentoId) {
           motivoDesligado = m;
           break;
@@ -137,17 +141,18 @@ class _MotivosTelaState extends State<MotivosTela> {
     return PessoasMoldura(
       aba: 'motivos',
       busca: 'Buscar motivo',
+      aoBuscar: (v) => setState(() => _busca = v),
       hero: LfHeroi(
         cor: LfCores.moldura2,
         icone: Icons.logout_outlined,
         etiqueta: 'Pessoas · Motivos de desligamento',
-        titulo: '${Fmt.plural(ativos, 'motivo ativo', 'motivos ativos')} de ${motivos.length}',
+        titulo: '${Fmt.plural(ativos, 'motivo ativo', 'motivos ativos')} de ${todos.length}',
         texto: '$vol voluntários e $inv involuntários. Eles aparecem na escolha do desligamento.',
         acao: LfBotao.claro(rotulo: 'Novo motivo', icone: Icons.add, aoTocar: () => _motivo(context)),
       ),
       principal: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Wrap(spacing: 8, runSpacing: 8, children: [
-          LfFiltroChip(rotulo: 'Todos', ativo: _filtro == null, contagem: motivos.length, aoTocar: () => setState(() => _filtro = null)),
+          LfFiltroChip(rotulo: 'Todos', ativo: _filtro == null, contagem: todos.length, aoTocar: () => setState(() => _filtro = null)),
           LfFiltroChip(
             rotulo: 'Voluntários',
             ativo: _filtro == TipoDesligamento.voluntario,
@@ -162,8 +167,16 @@ class _MotivosTelaState extends State<MotivosTela> {
           ),
         ]),
         const SizedBox(height: 14),
-        if (_filtro != TipoDesligamento.involuntario) _grupo(TipoDesligamento.voluntario, motivos),
-        if (_filtro != TipoDesligamento.voluntario) _grupo(TipoDesligamento.involuntario, motivos),
+        if (buscaVazia)
+          LfVazio(
+            icone: Icons.search_off,
+            titulo: 'Nenhum motivo encontrado',
+            texto: 'Nada combina com "$_busca".',
+          )
+        else ...[
+          if (_filtro != TipoDesligamento.involuntario) _grupo(TipoDesligamento.voluntario, motivos),
+          if (_filtro != TipoDesligamento.voluntario) _grupo(TipoDesligamento.involuntario, motivos),
+        ],
       ]),
       lateral: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const SizedBox(height: 32 + 14),

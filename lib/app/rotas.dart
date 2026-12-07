@@ -23,8 +23,14 @@ import '../modulos/intranet/galeria/galeria_tela.dart';
 import '../modulos/intranet/inicio/inicio_tela.dart';
 import '../modulos/intranet/sobre/sobre_tela.dart';
 import '../modulos/intranet/tarefas/tarefas_tela.dart';
+import '../modulos/escalas/escala_editor_tela.dart';
+import '../modulos/escalas/escalas_tela.dart';
 import '../modulos/pessoas/campos_tela.dart';
+import '../modulos/pessoas/colaborador_novo_tela.dart';
+import '../modulos/pessoas/colaborador_perfil_tela.dart';
+import '../modulos/pessoas/colaboradores_tela.dart';
 import '../modulos/pessoas/departamentos_tela.dart';
+import '../modulos/pessoas/locais_tela.dart';
 import '../modulos/pessoas/motivos_tela.dart';
 
 /// Guarda de acesso (spec §8.2 e §9.1). Função pura para poder ser testada.
@@ -51,7 +57,8 @@ String? redirecionar(String caminho, SessaoDemo s) {
     case EstadoAcesso.liberado:
       if (caminho.startsWith('/m/') && m.temTela) return m.caminho;
       if (caminho == '/comunicacao/novo' && !(s.perfil == Perfil.admin || s.perfil == Perfil.rh)) return '/comunicacao';
-      if (caminho == '/pessoas') return '/pessoas/departamentos';
+      if (caminho == '/escalas/nova' && !(s.perfil == Perfil.admin || s.perfil == Perfil.rh)) return '/escalas';
+      if (caminho == '/pessoas') return '/pessoas/colaboradores';
       return null;
   }
 }
@@ -95,11 +102,26 @@ GoRouter criarRotas(SessaoDemo sessao, {String inicial = '/inicio'}) {
           ),
           GoRoute(path: '/agenda', pageBuilder: (c, s) => _pagina(s, const AgendaTela())),
           GoRoute(path: '/tarefas', pageBuilder: (c, s) => _pagina(s, const TarefasTela())),
-          GoRoute(path: '/pessoas', pageBuilder: (c, s) => _pagina(s, const DepartamentosTela()), routes: [
+          GoRoute(path: '/pessoas', pageBuilder: (c, s) => _pagina(s, const ColaboradoresTela()), routes: [
+            GoRoute(path: 'colaboradores', pageBuilder: (c, s) => _pagina(s, const ColaboradoresTela()), routes: [
+              GoRoute(path: 'novo', pageBuilder: (c, s) => _pagina(s, const ColaboradorNovoTela())),
+              GoRoute(path: ':id', pageBuilder: (c, s) => _pagina(s, ColaboradorPerfilTela(id: s.pathParameters['id']!))),
+            ]),
             GoRoute(path: 'departamentos', pageBuilder: (c, s) => _pagina(s, const DepartamentosTela())),
+            GoRoute(path: 'locais', pageBuilder: (c, s) => _pagina(s, const LocaisTela())),
             GoRoute(path: 'motivos', pageBuilder: (c, s) => _pagina(s, const MotivosTela())),
             GoRoute(path: 'campos', pageBuilder: (c, s) => _pagina(s, const CamposTela())),
           ]),
+          GoRoute(
+            path: '/escalas',
+            pageBuilder: (c, s) => _pagina(s, const EscalasTela()),
+            routes: [
+              GoRoute(
+                path: 'nova',
+                pageBuilder: (c, s) => _pagina(s, EscalaEditorTela(escalaId: s.uri.queryParameters['id'])),
+              ),
+            ],
+          ),
           GoRoute(
             path: '/conheca/:modulo',
             pageBuilder: (c, s) => _pagina(s, ConhecaTela(modulo: Modulo.porSlug(s.pathParameters['modulo']!)!)),

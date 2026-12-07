@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../lf_tokens.dart';
 
@@ -46,6 +47,92 @@ class LfCampo extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+/// Campo de data com máscara dd/mm/aaaa e calendário.
+class LfCampoData extends StatelessWidget {
+  const LfCampoData({
+    super.key,
+    required this.rotulo,
+    required this.controlador,
+    this.obrigatorio = false,
+    this.aoMudar,
+    this.primeira,
+    this.ultima,
+  });
+
+  final String rotulo;
+  final TextEditingController controlador;
+  final bool obrigatorio;
+  final ValueChanged<String>? aoMudar;
+  final DateTime? primeira;
+  final DateTime? ultima;
+
+  static String formatar(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+  static DateTime? ler(String t) {
+    final m = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(t);
+    if (m == null) return null;
+    final d = DateTime(int.parse(m[3]!), int.parse(m[2]!), int.parse(m[1]!));
+    return d.day == int.parse(m[1]!) && d.month == int.parse(m[2]!) ? d : null;
+  }
+
+  Future<void> _abrir(BuildContext context) async {
+    final atual = ler(controlador.text) ?? DateTime.now();
+    final escolhida = await showDatePicker(
+      context: context,
+      initialDate: atual,
+      firstDate: primeira ?? DateTime(1940),
+      lastDate: ultima ?? DateTime(2100),
+      locale: const Locale('pt', 'BR'),
+      helpText: 'Selecione a data',
+      cancelText: 'Cancelar',
+      confirmText: 'Confirmar',
+    );
+    if (escolhida == null) return;
+    controlador.text = formatar(escolhida);
+    aoMudar?.call(controlador.text);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text.rich(
+          TextSpan(text: rotulo, children: [if (obrigatorio) const TextSpan(text: ' *', style: TextStyle(color: LfCores.erro))]),
+          style: LfTexto.rotulo.copyWith(fontWeight: FontWeight.w600, color: LfCores.texto),
+        ),
+        const SizedBox(height: 6),
+        TextFormField(
+          controller: controlador,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly, _MascaraData()],
+          onChanged: aoMudar,
+          style: LfTexto.corpo,
+          decoration: InputDecoration(
+            hintText: 'dd/mm/aaaa',
+            suffixIcon: IconButton(
+              tooltip: 'Abrir calendário',
+              icon: const Icon(Icons.calendar_today_outlined, size: 16, color: LfCores.texto2),
+              onPressed: () => _abrir(context),
+            ),
+          ),
+        ),
+      ]);
+}
+
+class _MascaraData extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue antigo, TextEditingValue novo) {
+    final d = novo.text.replaceAll(RegExp(r'\D'), '');
+    final c = d.length > 8 ? d.substring(0, 8) : d;
+    final b = StringBuffer();
+    for (var i = 0; i < c.length; i++) {
+      if (i == 2 || i == 4) b.write('/');
+      b.write(c[i]);
+    }
+    final t = b.toString();
+    return TextEditingValue(text: t, selection: TextSelection.collapsed(offset: t.length));
   }
 }
 
