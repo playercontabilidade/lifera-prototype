@@ -23,6 +23,9 @@ import '../modulos/intranet/galeria/galeria_tela.dart';
 import '../modulos/intranet/inicio/inicio_tela.dart';
 import '../modulos/intranet/sobre/sobre_tela.dart';
 import '../modulos/intranet/tarefas/tarefas_tela.dart';
+import '../modulos/pessoas/campos_tela.dart';
+import '../modulos/pessoas/departamentos_tela.dart';
+import '../modulos/pessoas/motivos_tela.dart';
 
 /// Guarda de acesso (spec §8.2 e §9.1). Função pura para poder ser testada.
 String? redirecionar(String caminho, SessaoDemo s) {
@@ -48,6 +51,7 @@ String? redirecionar(String caminho, SessaoDemo s) {
     case EstadoAcesso.liberado:
       if (caminho.startsWith('/m/') && m.temTela) return m.caminho;
       if (caminho == '/comunicacao/novo' && !(s.perfil == Perfil.admin || s.perfil == Perfil.rh)) return '/comunicacao';
+      if (caminho == '/pessoas') return '/pessoas/departamentos';
       return null;
   }
 }
@@ -91,6 +95,11 @@ GoRouter criarRotas(SessaoDemo sessao, {String inicial = '/inicio'}) {
           ),
           GoRoute(path: '/agenda', pageBuilder: (c, s) => _pagina(s, const AgendaTela())),
           GoRoute(path: '/tarefas', pageBuilder: (c, s) => _pagina(s, const TarefasTela())),
+          GoRoute(path: '/pessoas', pageBuilder: (c, s) => _pagina(s, const DepartamentosTela()), routes: [
+            GoRoute(path: 'departamentos', pageBuilder: (c, s) => _pagina(s, const DepartamentosTela())),
+            GoRoute(path: 'motivos', pageBuilder: (c, s) => _pagina(s, const MotivosTela())),
+            GoRoute(path: 'campos', pageBuilder: (c, s) => _pagina(s, const CamposTela())),
+          ]),
           GoRoute(
             path: '/conheca/:modulo',
             pageBuilder: (c, s) => _pagina(s, ConhecaTela(modulo: Modulo.porSlug(s.pathParameters['modulo']!)!)),

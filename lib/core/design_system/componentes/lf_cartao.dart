@@ -143,3 +143,10 @@ class LfGradeKpi extends StatelessWidget {
     });
   }
 }
+
+/// Caixa branca de canto 8 (o `LfCartao` continua no canto 6).
+BoxDecoration get lfCaixa => BoxDecoration(
+      color: LfCores.superficie,
+      borderRadius: BorderRadius.circular(LfMedidas.cantoKpi),
+      border: Border.all(color: LfCores.borda),
+    );

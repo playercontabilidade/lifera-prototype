@@ -31,6 +31,15 @@ abstract final class Fmt {
 
   static String saudacao(DateTime d) => d.hour < 12 ? 'Bom dia' : d.hour < 18 ? 'Boa tarde' : 'Boa noite';
 
+  static String plural(int n, String um, String varios) => '$n ${n == 1 ? um : varios}';
+
+  /// "há 1 dia", "há 40 dias".
+  static String haDias(DateTime d, {DateTime? agora}) {
+    final a = agora ?? DateTime.now();
+    final n = DateTime(a.year, a.month, a.day).difference(DateTime(d.year, d.month, d.day)).inDays;
+    return n == 1 ? 'há 1 dia' : 'há $n dias';
+  }
+
   /// Anos completos entre duas datas.
   static int anos(DateTime de, DateTime ate) {
     var a = ate.year - de.year;

@@ -2,6 +2,10 @@ import 'package:flutter/widgets.dart';
 
 import '../../dados/exemplos.dart';
 import '../../dados/modelos.dart';
+import '../../dados/ponto/agenda_ponto.dart';
+import '../../dados/ponto/cadastros_ponto.dart';
+import '../../dados/ponto/escalas_ponto.dart';
+import '../../dados/ponto/ponto_exemplos.dart';
 import '../acesso/acesso.dart';
 import '../acesso/modulo.dart';
 
@@ -65,6 +69,21 @@ class SessaoDemo extends ChangeNotifier {
     _perfisAlterados[pessoaId] = novo;
     notifyListeners();
   }
+
+  // Cadastros do Ponto (somente leitura nesta fase) -----------------------
+  List<Departamento> get departamentos => PontoExemplos.departamentos(empresa);
+  List<Cargo> get cargos => PontoExemplos.cargos(empresa);
+  List<LocalTrabalho> get locais => PontoExemplos.locais(empresa);
+  List<Escala> get escalas => PontoExemplos.escalas(empresa);
+  List<CampoPersonalizado> get camposPersonalizados => PontoExemplos.camposPersonalizados(empresa);
+  List<MotivoDesligamento> get motivosDesligamento => PontoExemplos.motivos();
+  List<Feriado> get feriados => PontoExemplos.feriados(empresa);
+  List<Lembrete> get lembretes => PontoExemplos.lembretes(empresa);
+  List<FeriasColetivas> get feriasColetivas => PontoExemplos.feriasColetivas(empresa);
+  List<Substituicao> get substituicoes => PontoExemplos.substituicoes(empresa);
+  List<BloqueioAcesso> get bloqueios => PontoExemplos.bloqueios(empresa);
+  List<AlteracaoCadastro> alteracoesDe(String pessoaId) =>
+      [for (final a in PontoExemplos.alteracoes(empresa)) if (a.pessoaId == pessoaId) a];
 
   // Comunicados -------------------------------------------------------------
   List<Comunicado> get todosComunicados {

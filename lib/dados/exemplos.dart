@@ -33,6 +33,8 @@ abstract final class Exemplos {
       Modulo.atestados,
       Modulo.ferias,
       Modulo.humorometro,
+      Modulo.pessoas,
+      Modulo.escalas,
     },
   );
 

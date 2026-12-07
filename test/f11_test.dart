@@ -19,7 +19,7 @@ void main() {
     expect(Acesso.estado(Modulo.galeria, Perfil.colaborador, Exemplos.construtora), EstadoAcesso.liberado);
     expect(Acesso.estado(Modulo.agenda, Perfil.colaborador, Exemplos.construtora), EstadoAcesso.liberado);
     expect(Acesso.estado(Modulo.tarefas, Perfil.colaborador, Exemplos.construtora), EstadoAcesso.liberado);
-    expect(Modulo.values.length, 30);
+    expect(Modulo.values.length, 31);
   });
 
   test('Vou participar soma 1 nos confirmados', () {
