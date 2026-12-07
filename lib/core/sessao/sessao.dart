@@ -15,6 +15,7 @@ class SessaoDemo extends ChangeNotifier {
 
   final Map<String, DateTime> _leituras = {};
   final Map<String, Humor> _humor = {};
+  final Map<String, bool> _modoHumor = {};
   final Map<String, List<Comunicado>> _publicados = {};
   final Map<String, Perfil> _perfisAlterados = {};
   final Set<String> _reacoes = {};
@@ -48,7 +49,7 @@ class SessaoDemo extends ChangeNotifier {
   // Pessoas -----------------------------------------------------------------
   List<Pessoa> get pessoas => [
         for (final p in Exemplos.pessoas(empresa))
-          _perfisAlterados.containsKey(p.id) ? p.comPerfil(_perfisAlterados[p.id]!) : p,
+          _perfisAlterados.containsKey(p.id) ? p.copiaCom(perfil: _perfisAlterados[p.id]!) : p,
       ];
 
   Pessoa? pessoa(String id) {
@@ -122,6 +123,16 @@ class SessaoDemo extends ChangeNotifier {
 
   void responderHumor(Humor h) {
     _humor['${empresa.id}|${eu.id}'] = h;
+    notifyListeners();
+  }
+
+  /// Modo da empresa nesta sessão (o padrão vem da empresa; o Admin pode trocar).
+  bool get humorIdentificado => _modoHumor[empresa.id] ?? empresa.humorIdentificado;
+
+  /// Só o Admin troca o modo, e só na memória desta demonstração.
+  void alterarModoHumor(bool identificado) {
+    if (perfil != Perfil.admin) return;
+    _modoHumor[empresa.id] = identificado;
     notifyListeners();
   }
 

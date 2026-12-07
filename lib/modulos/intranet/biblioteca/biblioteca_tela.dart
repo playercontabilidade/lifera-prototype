@@ -34,13 +34,10 @@ class _BibliotecaTelaState extends State<BibliotecaTela> {
     final atual = trilha.firstWhere((c) => c.progresso < 1, orElse: () => trilha.last);
     final concluiuTrilha = Exemplos.andamentoNovosColaboradores.where((a) => a.etapasFeitas >= trilha.length).length;
 
-    final grade = LayoutBuilder(builder: (context, c) {
-      final colunas = c.maxWidth >= 760 ? 3 : c.maxWidth >= 460 ? 2 : 1;
-      final largura = (c.maxWidth - 12 * (colunas - 1)) / colunas;
-      return Wrap(spacing: 12, runSpacing: 12, children: [
-        for (final x in lista) SizedBox(width: largura, child: _CartaoConteudo(c: x)),
-      ]);
-    });
+    final grade = LfGrade(
+      larguraMinima: 260,
+      filhos: [for (final x in lista) _CartaoConteudo(c: x)],
+    );
 
     final lateral = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       LfCartao(

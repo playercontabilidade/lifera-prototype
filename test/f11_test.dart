@@ -52,19 +52,17 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final s = SessaoDemo(empresa: Exemplos.construtora, perfil: Perfil.admin);
-    final h = Exemplos.hoje;
-    final integracao = Exemplos.eventos().firstWhere((x) => x.id == 'e1');
+    final hojeEvt = Exemplos.eventos().firstWhere((x) => x.id == 'e-hoje');
     await tester.pumpWidget(LiferaApp(sessao: s, inicial: '/agenda'));
     await tester.pumpAndSettle();
-    if (integracao.data.month == h.month) {
-      await tester.tap(find.text('${integracao.data.day}').first);
-      await tester.pumpAndSettle();
-      expect(find.text(integracao.titulo), findsWidgets);
-    }
+    // Seleciona o dia do evento de hoje (não outro dia do mês) e participa dele.
+    await tester.tap(find.text('${hojeEvt.data.day}').first);
+    await tester.pumpAndSettle();
+    expect(find.text(hojeEvt.titulo), findsWidgets);
     await tester.ensureVisible(find.widgetWithText(LfBotao, 'Vou participar').first);
     await tester.tap(find.widgetWithText(LfBotao, 'Vou participar').first);
     await tester.pumpAndSettle();
-    expect(s.confirmados(Exemplos.eventos().firstWhere((x) => x.id == 'e-hoje')), greaterThan(9));
+    expect(s.confirmados(hojeEvt), greaterThan(9));
   });
 
   testWidgets('(c) Salas: reservar e cancelar', (tester) async {
@@ -84,6 +82,31 @@ void main() {
     await tester.tap(find.text('Cancelar').last);
     await tester.pumpAndSettle();
     expect(find.text('Teste widget'), findsNothing);
+  });
+
+  testWidgets('Reservar com assunto vazio não fecha; preenchido reserva', (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final s = SessaoDemo(empresa: Exemplos.construtora, perfil: Perfil.admin);
+    await tester.pumpWidget(LiferaApp(sessao: s, inicial: '/agenda'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Salas'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reservar sala'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reservar Sala de reunião 1'), findsOneWidget);
+    await tester.tap(find.text('Reservar'));
+    await tester.pump();
+    expect(find.text('Informe o assunto da reunião'), findsOneWidget);
+    expect(find.text('Reservar Sala de reunião 1'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField), 'Reunião de teste');
+    await tester.pump();
+    await tester.tap(find.text('Reservar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Informe o assunto da reunião'), findsNothing);
+    expect(find.text('Reunião de teste'), findsWidgets);
   });
 
   test('(d) Quadro: Começar move para Fazendo', () {

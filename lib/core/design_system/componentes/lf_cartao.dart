@@ -81,12 +81,15 @@ class LfCartao extends StatelessWidget {
   }
 }
 
-/// Indicador: canto 8, padding 12, filete superior 3px na cor do indicador, valor 24/700.
+/// Indicador: canto 8, padding 12, sem filete, valor 24/700.
 class LfKpi extends StatelessWidget {
   const LfKpi({super.key, required this.rotulo, required this.valor, this.cor = LfCores.primaria, this.legenda, this.aoTocar});
 
   final String rotulo;
   final String valor;
+
+  /// Mantido por compatibilidade. O indicador não desenha mais filete.
+  @Deprecated('Sem filete desde a C7 (2026-11-30)')
   final Color cor;
   final String? legenda;
   final VoidCallback? aoTocar;
@@ -102,13 +105,9 @@ class LfKpi extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: aoTocar,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(height: 3, color: cor),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 9, 12, 12),
-              child: Column(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(rotulo, style: LfTexto.rotulo, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -117,9 +116,7 @@ class LfKpi extends StatelessWidget {
                   // Linha da legenda sempre reservada, para os indicadores da grade terem a mesma altura.
                   Text(legenda ?? ' ', style: LfTexto.legenda, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

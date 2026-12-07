@@ -41,14 +41,12 @@ class GaleriaAlbumTela extends StatelessWidget {
       }
     }
 
-    final grade = LayoutBuilder(builder: (context, c) {
-      final colunas = c.maxWidth >= 760 ? 4 : c.maxWidth >= 480 ? 3 : 2;
-      final lado = (c.maxWidth - 8 * (colunas - 1)) / colunas;
-      return Wrap(spacing: 8, runSpacing: 8, children: [
+    final grade = LfGrade(
+      larguraMinima: 170,
+      filhos: [
         for (var i = 0; i < album.fotos.length; i++)
-          SizedBox(
-            width: lado,
-            height: lado,
+          AspectRatio(
+            aspectRatio: 1,
             child: Semantics(
               label: album.fotos[i].legenda,
               button: true,
@@ -56,13 +54,16 @@ class GaleriaAlbumTela extends StatelessWidget {
                 cursor: SystemMouseCursors.zoomIn,
                 child: GestureDetector(
                   onTap: () => lfAbrirVisualizador(context, album.fotos, i, autor: autor),
-                  child: ClipRRect(borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa), child: FotoExemploImagem(foto: album.fotos[i])),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa),
+                    child: FotoExemploImagem(foto: album.fotos[i]),
+                  ),
                 ),
               ),
             ),
           ),
-      ]);
-    });
+      ],
+    );
 
     final lateral = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       LfCartao(

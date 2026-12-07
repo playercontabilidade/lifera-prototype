@@ -163,7 +163,10 @@ class _Topo extends StatelessWidget {
     assert(_fileteAntigo.a >= 0);
     return Container(
       height: compacto ? LfMedidas.topoCompacto : LfMedidas.topoDesktop,
-      color: LfCores.moldura,
+      // Pedido do Levi (2026-11-30): degradê do azul-escuro (moldura) para o azul do sistema.
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(colors: [LfCores.moldura, LfCores.moldura2, LfCores.primaria], stops: [0, 0.45, 1]),
+      ),
       child: Row(
         children: [
           _Marca(recolhido: recolhido, celular: celular),

@@ -55,17 +55,10 @@ class _GaleriaTelaState extends State<GaleriaTela> {
         direita: LfBusca(dica: 'Buscar álbum', largura: 220, compacta: true, aoMudar: (v) => setState(() => _busca = v)),
       ),
       const SizedBox(height: LfMedidas.e16),
-      LayoutBuilder(builder: (context, c) {
-        final colunas = c.maxWidth >= 1000 ? 3 : c.maxWidth >= 560 ? 2 : 1;
-        final largura = (c.maxWidth - 16 * (colunas - 1)) / colunas;
-        return Wrap(
-          spacing: 16,
-          runSpacing: 16,
-          children: [
-            for (final a in lista) SizedBox(width: largura, child: _CartaoAlbum(album: a)),
-          ],
-        );
-      }),
+      LfGrade(
+        larguraMinima: 320,
+        filhos: [for (final a in lista) _CartaoAlbum(album: a)],
+      ),
       if (!gestao) ...[
         const SizedBox(height: 14),
         Text('As fotos que você enviar passam pelo RH antes de aparecer na Galeria.', style: LfTexto.legenda),

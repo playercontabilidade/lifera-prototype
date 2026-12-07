@@ -53,23 +53,13 @@ class AdminModulosTela extends StatelessWidget {
       ),
       if (vendidos.any((m) => m.produto == Produto.intranet)) ...[
         LfTituloGrupo('Intranet', n: vendidos.where((m) => m.produto == Produto.intranet).length, topo: 22),
-        LayoutBuilder(builder: (context, c) {
-          final colunas = c.maxWidth >= 1100
-              ? 4
-              : c.maxWidth >= 760
-                  ? 3
-                  : c.maxWidth >= 480
-                      ? 2
-                      : 1;
-          final largura = (c.maxWidth - 12 * (colunas - 1)) / colunas;
-          return Wrap(spacing: 12, runSpacing: 12, children: [
+        LfGrade(
+          larguraMinima: 240,
+          filhos: [
             for (final m in vendidos.where((m) => m.produto == Produto.intranet))
-              SizedBox(
-                width: largura,
-                child: _CartaoModulo(m: m, contratado: Acesso.contratado(m, s.empresa)),
-              ),
-          ]);
-        }),
+              _CartaoModulo(m: m, contratado: Acesso.contratado(m, s.empresa)),
+          ],
+        ),
       ],
       for (final p in [Produto.pontoAgil, Produto.recrutamento])
         for (final g in GrupoMenu.values)
@@ -79,23 +69,13 @@ class AdminModulosTela extends StatelessWidget {
               n: vendidos.where((m) => m.produto == p && m.grupo == g).length,
               topo: 22,
             ),
-            LayoutBuilder(builder: (context, c) {
-              final colunas = c.maxWidth >= 1100
-                  ? 4
-                  : c.maxWidth >= 760
-                      ? 3
-                      : c.maxWidth >= 480
-                          ? 2
-                          : 1;
-              final largura = (c.maxWidth - 12 * (colunas - 1)) / colunas;
-              return Wrap(spacing: 12, runSpacing: 12, children: [
+            LfGrade(
+              larguraMinima: 240,
+              filhos: [
                 for (final m in vendidos.where((m) => m.produto == p && m.grupo == g))
-                  SizedBox(
-                    width: largura,
-                    child: _CartaoModulo(m: m, contratado: Acesso.contratado(m, s.empresa)),
-                  ),
-              ]);
-            }),
+                  _CartaoModulo(m: m, contratado: Acesso.contratado(m, s.empresa)),
+              ],
+            ),
           ],
     ]);
   }

@@ -792,62 +792,71 @@ class _CorpoFotosState extends State<_CorpoFotos> {
             Text(widget.post.texto!, style: LfTexto.corpo),
             if (widget.post.texto!.contains('Galeria')) ...[
               const SizedBox(height: 6),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: LfBotao.fantasma(rotulo: 'Mais fotos na Galeria', pequeno: true, aoTocar: () => context.go('/galeria')),
+              // Compensa o padding h do LfBotao.fantasma para alinhar o texto com o corpo (regra 9).
+              Transform.translate(
+                offset: const Offset(-12, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: LfBotao.fantasma(rotulo: 'Mais fotos na Galeria', pequeno: true, aoTocar: () => context.go('/galeria')),
+                ),
               ),
             ],
           ]),
         ),
-      AspectRatio(
-        aspectRatio: 16 / 8,
-        child: Stack(children: [
-          PageView.builder(
-            controller: _pagina,
-            itemCount: fotos.length,
-            onPageChanged: (k) => setState(() => _i = k),
-            itemBuilder: (_, k) => MouseRegion(
-              cursor: SystemMouseCursors.zoomIn,
-              child: GestureDetector(
-                onTap: () => lfAbrirVisualizador(context, fotos, k, autor: widget.autor.nome),
-                child: FotoExemploImagem(foto: fotos[k]),
-              ),
-            ),
-          ),
-          if (varias) ...[
-            Positioned(
-              right: 10,
-              top: 10,
-              child: IgnorePointer(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(10)),
-                  child: Text('${_i + 1}/${fotos.length}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white)),
+      LayoutBuilder(builder: (context, c) {
+        final hAspect = c.maxWidth * 8 / 16;
+        final h = hAspect > 480 ? 480.0 : hAspect;
+        return SizedBox(
+          height: h,
+          width: c.maxWidth,
+          child: Stack(fit: StackFit.expand, children: [
+            PageView.builder(
+              controller: _pagina,
+              itemCount: fotos.length,
+              onPageChanged: (k) => setState(() => _i = k),
+              itemBuilder: (_, k) => MouseRegion(
+                cursor: SystemMouseCursors.zoomIn,
+                child: GestureDetector(
+                  onTap: () => lfAbrirVisualizador(context, fotos, k, autor: widget.autor.nome),
+                  child: FotoExemploImagem(foto: fotos[k]),
                 ),
               ),
             ),
-            if (_i > 0)
-              _SetaCarrosselFotos(esquerda: true, aoTocar: () => _pagina.previousPage(duration: const Duration(milliseconds: 220), curve: Curves.easeOut)),
-            if (_i < fotos.length - 1)
-              _SetaCarrosselFotos(esquerda: false, aoTocar: () => _pagina.nextPage(duration: const Duration(milliseconds: 220), curve: Curves.easeOut)),
-          ],
-          Positioned(
-            right: 10,
-            bottom: 10,
-            child: IgnorePointer(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(6)),
-                child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.open_in_full, size: 13, color: Colors.white),
-                  SizedBox(width: 4),
-                  Text('Toque para ampliar', style: TextStyle(fontSize: 11.5, color: Colors.white)),
-                ]),
+            if (varias) ...[
+              Positioned(
+                right: 10,
+                top: 10,
+                child: IgnorePointer(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(10)),
+                    child: Text('${_i + 1}/${fotos.length}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white)),
+                  ),
+                ),
+              ),
+              if (_i > 0)
+                _SetaCarrosselFotos(esquerda: true, aoTocar: () => _pagina.previousPage(duration: const Duration(milliseconds: 220), curve: Curves.easeOut)),
+              if (_i < fotos.length - 1)
+                _SetaCarrosselFotos(esquerda: false, aoTocar: () => _pagina.nextPage(duration: const Duration(milliseconds: 220), curve: Curves.easeOut)),
+            ],
+            Positioned(
+              right: 10,
+              bottom: 10,
+              child: IgnorePointer(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(6)),
+                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.open_in_full, size: 13, color: Colors.white),
+                    SizedBox(width: 4),
+                    Text('Toque para ampliar', style: TextStyle(fontSize: 11.5, color: Colors.white)),
+                  ]),
+                ),
               ),
             ),
-          ),
-        ]),
-      ),
+          ]),
+        );
+      }),
       if (varias)
         Padding(
           padding: const EdgeInsets.only(top: 8),
@@ -995,14 +1004,10 @@ class AtalhosInicio extends StatelessWidget {
           if (admin) LfBotao.fantasma(rotulo: 'Editar', icone: Icons.edit_outlined, pequeno: true, aoTocar: () {}),
         ]),
         const SizedBox(height: 10),
-        LayoutBuilder(builder: (context, c) {
-          final colunas = c.maxWidth >= 300 ? 2 : 1;
-          final largura = (c.maxWidth - 8 * (colunas - 1)) / colunas;
-          return Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final a in Exemplos.atalhos)
-              SizedBox(width: largura, child: _AtalhoItem(atalho: a)),
-          ]);
-        }),
+        LfGrade(
+          larguraMinima: 160,
+          filhos: [for (final a in Exemplos.atalhos) _AtalhoItem(atalho: a)],
+        ),
         const SizedBox(height: 8),
         Text('Abrem em outra aba. Quem cadastra é o Administrador.', style: LfTexto.legenda),
       ]),
@@ -1193,9 +1198,22 @@ class CartaoHumor extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Text('Como você está hoje?', style: LfTexto.tituloCartao),
         const SizedBox(height: 2),
-        Text(r == null ? 'Anônimo, leva um toque.' : 'Obrigado! Você respondeu ${r.rotulo}.', style: LfTexto.rotulo),
+        Row(children: [
+          Icon(s.humorIdentificado ? Icons.visibility_outlined : Icons.lock_outline, size: 14, color: LfCores.texto2),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              r != null
+                  ? 'Obrigado! Você respondeu ${r.rotulo}.'
+                  : s.humorIdentificado
+                      ? 'O RH vê a sua resposta, para poder ajudar quando precisar.'
+                      : 'Ninguém vê o seu nome, nem o RH.',
+              style: LfTexto.rotulo,
+            ),
+          ),
+        ]),
         const SizedBox(height: 10),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [
           for (final h in Humor.values)
             Semantics(
               button: true,
@@ -1203,17 +1221,24 @@ class CartaoHumor extends StatelessWidget {
               label: h.rotulo,
               child: InkWell(
                 onTap: () => s.responderHumor(h),
-                customBorder: const CircleBorder(),
+                borderRadius: BorderRadius.circular(LfMedidas.cantoKpi),
                 child: AnimatedContainer(
                   duration: dur,
-                  width: 52,
-                  height: 52,
+                  width: 104,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: r == h ? LfCores.secundaria50 : LfCores.superficie2,
-                    border: Border.all(color: r == h ? LfCores.secundaria : LfCores.borda, width: r == h ? 2 : 1),
+                    color: r == h ? fundoDoHumor(h) : LfCores.superficie,
+                    borderRadius: BorderRadius.circular(LfMedidas.cantoKpi),
+                    border: Border.all(color: r == h ? corDoHumor(h) : LfCores.borda, width: r == h ? 2 : 1),
                   ),
-                  child: Icon(h.icone, size: 26, color: r == h ? LfCores.secundariaTexto : LfCores.texto2),
+                  child: Opacity(
+                    opacity: r != null && r != h ? 0.5 : 1,
+                    child: Column(children: [
+                      Icon(h.icone, size: 28, color: corDoHumor(h)),
+                      const SizedBox(height: 4),
+                      Text(h.rotulo, style: LfTexto.forte.copyWith(fontSize: 13)),
+                    ]),
+                  ),
                 ),
               ),
             ),
@@ -1348,14 +1373,11 @@ class AtalhosSeuPonto extends StatelessWidget {
       titulo: 'Seu ponto',
       descricao: 'Acesso rápido ao que você mais usa',
       icone: Icons.schedule_outlined,
-      filho: LayoutBuilder(builder: (context, c) {
-        final colunas = c.maxWidth >= 640 ? 3 : 2;
-        final largura = (c.maxWidth - 10 * (colunas - 1)) / colunas;
-        return Wrap(spacing: 10, runSpacing: 10, children: [
+      filho: LfGrade(
+        larguraMinima: 220,
+        filhos: [
           for (final m in mods)
-            SizedBox(
-              width: largura,
-              child: InkWell(
+            InkWell(
                 onTap: () => context.go(m.caminho),
                 borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa),
                 child: Container(
@@ -1386,9 +1408,8 @@ class AtalhosSeuPonto extends StatelessWidget {
                   ]),
                 ),
               ),
-            ),
-        ]);
-      }),
+        ],
+      ),
     );
   }
 }

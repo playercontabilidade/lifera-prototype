@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/acesso/acesso.dart';
@@ -5,6 +7,8 @@ import '../core/acesso/modulo.dart';
 import '../core/design_system/componentes/lf_marcadores.dart';
 import '../core/design_system/lf_tokens.dart';
 import 'modelos.dart';
+import 'ponto/enums_ponto.dart';
+import 'ponto/ponto_exemplos.dart';
 
 /// Dados de exemplo (fictícios). Tudo em memória.
 abstract final class Exemplos {
@@ -40,6 +44,7 @@ abstract final class Exemplos {
       for (final m in Modulo.values)
         if (m.produto != Produto.nucleo && m.produto != Produto.intranet) m,
     },
+    humorIdentificado: false,
   );
 
   static final empresas = [construtora, redeVida];
@@ -145,14 +150,21 @@ abstract final class Exemplos {
           final ingresso = tempoDeCasa.containsKey(i)
               ? DateTime(hoje.year - tempoDeCasa[i]!, hoje.month, _diaNoMes(i - 10))
               : DateTime(2015 + i % 10, mesOutro, 1 + (i * 5) % 27);
+          final id = '${e.id}-$i';
+          final email = '${semAcento(partes.first)}.${semAcento(partes.last)}@$dominio';
+          final externo = r.$6 == 1;
+          final inativo = id == 'horizonte-15' || id == 'redevida-18';
+          final plantao = id == 'horizonte-23' || id == 'redevida-14';
+          final campos = <String, String>{'${e.id}-camp-uniforme': const ['P', 'M', 'G', 'GG'][i % 4]};
+          if (r.$3 == 1) campos['${e.id}-camp-cnh'] = i % 3 == 0 ? 'sim' : 'nao';
           return Pessoa(
-            id: '${e.id}-$i',
+            id: id,
             nome: r.$1,
             cargo: r.$2,
             departamento: deps[r.$3],
             unidade: e.unidades[r.$6],
             turno: turnos[r.$7],
-            email: '${_semAcento(partes.first)}.${_semAcento(partes.last)}@$dominio',
+            email: email,
             ramal: '${2100 + i * 3}',
             matricula: '${e.id == 'horizonte' ? 'HZ' : 'RV'}${(1040 + i * 17).toString().padLeft(5, '0')}',
             ingresso: ingresso,
@@ -160,12 +172,34 @@ abstract final class Exemplos {
             situacao: r.$8,
             perfil: r.$4,
             gestorId: r.$5 == null ? null : '${e.id}-${r.$5}',
+            cpf: '000.000.${(100 + i).toString().padLeft(3, '0')}-00',
+            telefone: '(62) 90000-${1000 + i}',
+            login: email.split('@').first,
+            salario: 3200.0 + (i * 370) % 9000,
+            alertaForaDoRaio: !externo,
+            departamentoId: PontoExemplos.idDepartamento(e, r.$3),
+            cargoId: idCargo(e, r.$3, r.$2),
+            localId: PontoExemplos.idLocal(e, r.$6),
+            escalaId: plantao ? PontoExemplos.idEscalaPlantao(e) : PontoExemplos.idEscalaDoTurno(e, r.$7),
+            dataInicio: ingresso,
+            dataDesligamento: inativo ? hoje.subtract(const Duration(days: 40)) : null,
+            motivoDesligamentoId: id == 'horizonte-15' ? 'mot-1' : id == 'redevida-18' ? 'mot-8' : null,
+            modalidade: i == 2 || i == 4 || i == 8 ? Modalidade.hibrido : Modalidade.presencial,
+            regime: Regime.clt,
+            canais: externo
+                ? const {CanalPonto.aplicativoMobile, CanalPonto.quiosque}
+                : const {CanalPonto.aplicativoMobile, CanalPonto.navegadorDesktop},
+            campos: campos,
+            cadastro: inativo ? SituacaoCadastro.inativo : SituacaoCadastro.ativo,
           );
         }(),
     ];
   }
 
-  static String _semAcento(String s) {
+  static String idCargo(Empresa e, int departamentoIndice, String cargo) =>
+      '${e.id}' '-car-$departamentoIndice-${semAcento(cargo).toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')}';
+
+  static String semAcento(String s) {
     const de = 'áàâãéêíóôõúçü';
     const para = 'aaaaeeiooouCu';
     final b = StringBuffer();
@@ -299,6 +333,58 @@ abstract final class Exemplos {
     final deps = departamentos(e);
     const valores = [0.82, 0.64, 0.75, 0.88, 0.71];
     return {for (var i = 0; i < deps.length; i++) deps[i]: valores[i]};
+  }
+
+  /// Abaixo disso, o departamento some no modo anônimo.
+  static const minimoGrupoAnonimo = 5;
+
+  static double ruidoHumor(int a, int b) {
+    final x = math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
+    return x - x.floorToDouble();
+  }
+
+  /// Média diária (1 a 5). [semente] muda por departamento ou pessoa.
+  static List<double> serieHumor(int dias, int semente, {double base = 3.4}) => [
+        for (var i = 0; i < dias; i++)
+          (base + 0.5 * math.sin((i + semente) / 3.1) + (ruidoHumor(i, semente) - 0.5) * 0.9 - (i % 13 == 7 ? 0.9 : 0))
+              .clamp(1.0, 5.0),
+      ];
+
+  /// Contagens por humor a partir de uma série. `null` é "não informou".
+  static Map<Humor?, int> distribuicaoHumor(List<double> serie, int porDia) {
+    final m = {for (final h in Humor.values) h: 0, null: 0};
+    for (var i = 0; i < serie.length; i++) {
+      for (var k = 0; k < porDia; k++) {
+        final r = ruidoHumor(i, k + 7);
+        if (r < 0.1) {
+          m[null] = m[null]! + 1;
+          continue;
+        }
+        final v = (serie[i] + (r - 0.5) * 2.2).round().clamp(1, 5);
+        final h = Humor.values[v - 1];
+        m[h] = m[h]! + 1;
+      }
+    }
+    return m;
+  }
+
+  /// Percentual Bom + Ótimo sobre as respostas com humor.
+  static int positivoHumor(Map<Humor?, int> d) {
+    final t = d.entries.where((e) => e.key != null).fold<int>(0, (a, e) => a + e.value);
+    return t == 0 ? 0 : ((d[Humor.bom]! + d[Humor.otimo]!) * 100 / t).round();
+  }
+
+  /// Três ou mais dias seguidos com nota Ruim ou Muito ruim.
+  static bool sequenciaRuim(List<double> serie) {
+    var n = 0;
+    for (final v in serie) {
+      if (v.round().clamp(1, 5) <= 2) {
+        if (++n >= 3) return true;
+      } else {
+        n = 0;
+      }
+    }
+    return false;
   }
 
   /// Últimas 8 semanas do Humorômetro (F8).

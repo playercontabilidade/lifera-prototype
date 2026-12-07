@@ -416,15 +416,14 @@ void _abrirReserva(BuildContext context, int salaIdx, int horaInicio) {
   final s = context.sessao;
   final rascunho = _RascunhoReserva(horaInicio);
   final assunto = TextEditingController();
+  final chave = GlobalKey<FormState>();
   lfAbrirModal<void>(
     context,
     titulo: 'Reservar ${Exemplos.salas[salaIdx].nome}',
+    formulario: true,
+    validar: () => chave.currentState?.validate() ?? false,
     rotuloAcao: 'Reservar',
     aoConfirmar: () {
-      if (assunto.text.trim().isEmpty) {
-        lfAviso(context, 'Informe o assunto da reunião', ok: false);
-        return;
-      }
       s.reservar(s.novaReserva(
         salaIdx: salaIdx,
         dia: DateTime(Exemplos.hoje.year, Exemplos.hoje.month, Exemplos.hoje.day),
@@ -437,7 +436,10 @@ void _abrirReserva(BuildContext context, int salaIdx, int horaInicio) {
     corpo: StatefulBuilder(builder: (context, setLocal) {
       return SizedBox(
         width: 420,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child: Form(
+          key: chave,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Wrap(
             spacing: 12,
             runSpacing: 12,
@@ -468,7 +470,13 @@ void _abrirReserva(BuildContext context, int salaIdx, int horaInicio) {
             ],
           ),
           const SizedBox(height: 12),
-          LfCampo(rotulo: 'Assunto', obrigatorio: true, controlador: assunto, dica: 'Ex.: Reunião com fornecedor'),
+          LfCampo(
+            rotulo: 'Assunto',
+            obrigatorio: true,
+            controlador: assunto,
+            dica: 'Ex.: Reunião com fornecedor',
+            validador: (v) => (v ?? '').trim().isEmpty ? 'Informe o assunto da reunião' : null,
+          ),
           const SizedBox(height: 10),
           Row(children: [
             const Icon(Icons.check_circle_outline, size: 16, color: LfCores.ok),
@@ -476,6 +484,7 @@ void _abrirReserva(BuildContext context, int salaIdx, int horaInicio) {
             Expanded(child: Text('Horário livre. Quem estiver na reunião pode ser convidado depois.', style: LfTexto.rotulo)),
           ]),
         ]),
+        ),
       );
     }),
   );

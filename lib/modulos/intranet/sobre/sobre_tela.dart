@@ -39,32 +39,28 @@ class SobreTela extends StatelessWidget {
         );
       }),
       LfTituloGrupo('Nossos valores', topo: 22),
-      LayoutBuilder(builder: (context, c) {
-        final colunas = c.maxWidth >= 720 ? 3 : c.maxWidth >= 440 ? 2 : 1;
-        final largura = (c.maxWidth - 12 * (colunas - 1)) / colunas;
-        return Wrap(spacing: 12, runSpacing: 12, children: [
+      LfGrade(
+        larguraMinima: 260,
+        filhos: [
           for (final v in dados.valores)
-            SizedBox(
-              width: largura,
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 116),
-                padding: const EdgeInsets.all(14),
-                decoration: _caixaSobre,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(color: LfCores.secundaria50, borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa)),
-                    child: Icon(v.icone, size: 19, color: LfCores.secundariaTexto),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(v.titulo, style: LfTexto.forte),
-                  Text(v.texto, style: LfTexto.rotulo, maxLines: 2, overflow: TextOverflow.ellipsis),
-                ]),
-              ),
+            Container(
+              constraints: const BoxConstraints(minHeight: 116),
+              padding: const EdgeInsets.all(14),
+              decoration: _caixaSobre,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(color: LfCores.secundaria50, borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa)),
+                  child: Icon(v.icone, size: 19, color: LfCores.secundariaTexto),
+                ),
+                const SizedBox(height: 8),
+                Text(v.titulo, style: LfTexto.forte),
+                Text(v.texto, style: LfTexto.rotulo, maxLines: 2, overflow: TextOverflow.ellipsis),
+              ]),
             ),
-        ]);
-      }),
+        ],
+      ),
       LfTituloGrupo('Nossa história', topo: 22),
       Container(
         decoration: _caixaSobre,

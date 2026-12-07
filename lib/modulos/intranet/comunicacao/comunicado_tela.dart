@@ -53,7 +53,7 @@ class ComunicadoTela extends StatelessWidget {
         ]),
         const SizedBox(height: 18),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
+          constraints: const BoxConstraints(maxWidth: LfMedidas.leitura),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(c.resumo, style: LfTexto.corpo.copyWith(fontSize: 16, fontWeight: FontWeight.w500, height: 1.55)),
             const SizedBox(height: 14),

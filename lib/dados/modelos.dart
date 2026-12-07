@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/acesso/modulo.dart';
 import '../core/design_system/componentes/lf_marcadores.dart';
+import 'ponto/enums_ponto.dart';
 
 enum SituacaoPonto {
   presente('Presente', LfTom.ok),
@@ -17,14 +18,16 @@ enum SituacaoPonto {
 }
 
 enum Humor {
-  otimo('Ótimo', Icons.sentiment_very_satisfied_outlined),
-  bom('Bom', Icons.sentiment_satisfied_outlined),
-  neutro('Neutro', Icons.sentiment_neutral_outlined),
-  ruim('Ruim', Icons.sentiment_dissatisfied_outlined);
+  muitoRuim('Muito ruim', Icons.sentiment_very_dissatisfied_outlined, 1),
+  ruim('Ruim', Icons.sentiment_dissatisfied_outlined, 2),
+  neutro('Neutro', Icons.sentiment_neutral_outlined, 3),
+  bom('Bom', Icons.sentiment_satisfied_outlined, 4),
+  otimo('Ótimo', Icons.sentiment_very_satisfied_outlined, 5);
 
-  const Humor(this.rotulo, this.icone);
+  const Humor(this.rotulo, this.icone, this.nota);
   final String rotulo;
   final IconData icone;
+  final int nota;
 }
 
 class Pessoa {
@@ -43,6 +46,26 @@ class Pessoa {
     required this.situacao,
     required this.perfil,
     this.gestorId,
+    this.cpf,
+    this.telefone,
+    this.login,
+    this.salario,
+    this.controlePonto = true,
+    this.alertaForaDoRaio = true,
+    this.departamentoId,
+    this.cargoId,
+    this.localId,
+    this.escalaId,
+    this.dataInicio,
+    this.dataDesligamento,
+    this.motivoDesligamentoId,
+    this.matriculaExterna,
+    this.modalidade,
+    this.regime = Regime.clt,
+    this.dadosComplementares,
+    this.canais = const {},
+    this.campos = const {},
+    this.cadastro = SituacaoCadastro.ativo,
   });
 
   final String id;
@@ -59,24 +82,102 @@ class Pessoa {
   final SituacaoPonto situacao;
   final Perfil perfil;
   final String? gestorId;
+  final String? cpf;
+  final String? telefone;
+  final String? login;
+  final double? salario;
+  final bool controlePonto;
+  final bool alertaForaDoRaio;
+  final String? departamentoId;
+  final String? cargoId;
+  final String? localId;
+  final String? escalaId;
+  final DateTime? dataInicio;
+  final DateTime? dataDesligamento;
+  final String? motivoDesligamentoId;
+  final String? matriculaExterna;
+  final Modalidade? modalidade;
+  final Regime regime;
+  final String? dadosComplementares;
+  final Set<CanalPonto> canais;
+  final Map<String, String> campos;
+  final SituacaoCadastro cadastro;
 
   String get primeiroNome => nome.split(' ').first;
 
-  Pessoa comPerfil(Perfil novo) => Pessoa(
-        id: id,
-        nome: nome,
-        cargo: cargo,
-        departamento: departamento,
-        unidade: unidade,
-        turno: turno,
-        email: email,
-        ramal: ramal,
-        matricula: matricula,
-        ingresso: ingresso,
-        nascimento: nascimento,
-        situacao: situacao,
-        perfil: novo,
-        gestorId: gestorId,
+  bool get ativo => cadastro == SituacaoCadastro.ativo;
+
+  Pessoa copiaCom({
+    String? id,
+    String? nome,
+    String? cargo,
+    String? departamento,
+    String? unidade,
+    String? turno,
+    String? email,
+    String? ramal,
+    String? matricula,
+    DateTime? ingresso,
+    DateTime? nascimento,
+    SituacaoPonto? situacao,
+    Perfil? perfil,
+    String? gestorId,
+    String? cpf,
+    String? telefone,
+    String? login,
+    double? salario,
+    bool? controlePonto,
+    bool? alertaForaDoRaio,
+    String? departamentoId,
+    String? cargoId,
+    String? localId,
+    String? escalaId,
+    DateTime? dataInicio,
+    DateTime? dataDesligamento,
+    String? motivoDesligamentoId,
+    String? matriculaExterna,
+    Modalidade? modalidade,
+    Regime? regime,
+    String? dadosComplementares,
+    Set<CanalPonto>? canais,
+    Map<String, String>? campos,
+    SituacaoCadastro? cadastro,
+  }) =>
+      Pessoa(
+        id: id ?? this.id,
+        nome: nome ?? this.nome,
+        cargo: cargo ?? this.cargo,
+        departamento: departamento ?? this.departamento,
+        unidade: unidade ?? this.unidade,
+        turno: turno ?? this.turno,
+        email: email ?? this.email,
+        ramal: ramal ?? this.ramal,
+        matricula: matricula ?? this.matricula,
+        ingresso: ingresso ?? this.ingresso,
+        nascimento: nascimento ?? this.nascimento,
+        situacao: situacao ?? this.situacao,
+        perfil: perfil ?? this.perfil,
+        gestorId: gestorId ?? this.gestorId,
+        cpf: cpf ?? this.cpf,
+        telefone: telefone ?? this.telefone,
+        login: login ?? this.login,
+        salario: salario ?? this.salario,
+        controlePonto: controlePonto ?? this.controlePonto,
+        alertaForaDoRaio: alertaForaDoRaio ?? this.alertaForaDoRaio,
+        departamentoId: departamentoId ?? this.departamentoId,
+        cargoId: cargoId ?? this.cargoId,
+        localId: localId ?? this.localId,
+        escalaId: escalaId ?? this.escalaId,
+        dataInicio: dataInicio ?? this.dataInicio,
+        dataDesligamento: dataDesligamento ?? this.dataDesligamento,
+        motivoDesligamentoId: motivoDesligamentoId ?? this.motivoDesligamentoId,
+        matriculaExterna: matriculaExterna ?? this.matriculaExterna,
+        modalidade: modalidade ?? this.modalidade,
+        regime: regime ?? this.regime,
+        dadosComplementares: dadosComplementares ?? this.dadosComplementares,
+        canais: canais ?? this.canais,
+        campos: campos ?? this.campos,
+        cadastro: cadastro ?? this.cadastro,
       );
 }
 

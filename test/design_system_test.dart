@@ -177,4 +177,148 @@ void main() {
     final l = tester.getTopLeft(find.byKey(const Key('lateral')));
     expect(l.dy, greaterThan(p.dy));
   });
+
+  testWidgets('LfGrade com largura mínima 300 dá 1, 3 e 6 colunas', (tester) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    Future<int> primeiraLinha(double largura) async {
+      await tester.binding.setSurfaceSize(Size(largura, 800));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: LfGrade(
+              larguraMinima: 300,
+              filhos: [
+                for (var i = 0; i < 8; i++) SizedBox(key: ValueKey('g$i'), height: 20),
+              ],
+            ),
+          ),
+        ),
+      );
+      final tops = [for (var i = 0; i < 8; i++) tester.getTopLeft(find.byKey(ValueKey('g$i'))).dy];
+      final primeira = tops.reduce((a, b) => a < b ? a : b);
+      return tops.where((y) => (y - primeira).abs() < 1).length;
+    }
+
+    expect(await primeiraLinha(320), 1);
+    expect(await primeiraLinha(1000), 3);
+    expect(await primeiraLinha(1920), 6);
+
+    final larguraPrimeiro = tester.getSize(find.byKey(const ValueKey('g0'))).width;
+    final larguraSetimo = tester.getSize(find.byKey(const ValueKey('g6'))).width;
+    expect(larguraSetimo, closeTo(larguraPrimeiro, 0.5));
+  });
+
+  testWidgets('LfPagina em 2560 px usa a largura toda menos o padding', (tester) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(2560, 800));
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: LfPagina(filhos: [SizedBox(key: Key('conteudo'), height: 40)]),
+      ),
+    );
+    expect(tester.getSize(find.byKey(const Key('conteudo'))).width, 2560 - 2 * 32);
+  });
+
+  testWidgets('lfAbrirModal não tem X e o título é branco', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(builder: (context) {
+          return LfBotao(
+            rotulo: 'Abrir',
+            aoTocar: () => lfAbrirModal(context, titulo: 'Trocar perfil', corpo: const Text('corpo')),
+          );
+        }),
+      ),
+    ));
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.close), findsNothing);
+    expect(tester.widget<Text>(find.text('Trocar perfil')).style?.color, Colors.white);
+  });
+
+  testWidgets('lfAbrirModal mostra o subtítulo na faixa', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(builder: (context) {
+          return LfBotao(
+            rotulo: 'Abrir',
+            aoTocar: () => lfAbrirModal(context, titulo: 'Título', subtitulo: 'x', corpo: const Text('corpo')),
+          );
+        }),
+      ),
+    ));
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+    expect(find.text('x'), findsOneWidget);
+  });
+
+  testWidgets('modal de formulário não fecha no clique fora e Cancelar fecha', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(builder: (context) {
+          return LfBotao(
+            rotulo: 'Abrir',
+            aoTocar: () => lfAbrirModal(context, titulo: 'Reservar', formulario: true, corpo: const Text('corpo')),
+          );
+        }),
+      ),
+    ));
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Reservar'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reservar'), findsNothing);
+  });
+
+  testWidgets('LfKpi não tem filete de 3 px', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: LfKpi(rotulo: 'Pessoas', valor: '24'))));
+    bool filete(RenderObject o) {
+      if (o is RenderBox && o.hasSize && o.size.height == 3 && o.size.width > 20) return true;
+      var achou = false;
+      o.visitChildren((c) {
+        if (filete(c)) achou = true;
+      });
+      return achou;
+    }
+
+    expect(filete(tester.renderObject(find.byType(LfKpi))), isFalse);
+  });
+
+  testWidgets('validar falso não fecha nem confirma; verdadeiro fecha e confirma', (tester) async {
+    var chamou = false;
+    var libera = false;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(builder: (context) {
+          return LfBotao(
+            rotulo: 'Abrir',
+            aoTocar: () => lfAbrirModal(
+              context,
+              titulo: 'Confirmar',
+              corpo: const Text('corpo'),
+              rotuloAcao: 'Salvar',
+              validar: () => libera,
+              aoConfirmar: () => chamou = true,
+            ),
+          );
+        }),
+      ),
+    ));
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(chamou, isFalse);
+    expect(find.text('Confirmar'), findsOneWidget);
+
+    libera = true;
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(chamou, isTrue);
+    expect(find.text('Confirmar'), findsNothing);
+  });
 }
