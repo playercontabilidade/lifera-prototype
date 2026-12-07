@@ -167,14 +167,25 @@ class LfSelo extends StatelessWidget {
   final Color fundo;
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(color: fundo, borderRadius: BorderRadius.circular(LfMedidas.cantoEtiqueta)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
+  Widget build(BuildContext context) {
+    final estilo = LfTexto.rotulo.copyWith(color: cor, fontWeight: FontWeight.w600);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: fundo, borderRadius: BorderRadius.circular(LfMedidas.cantoEtiqueta)),
+      child: LayoutBuilder(builder: (context, c) {
+        final icones = <Widget>[
           if (icone != null) ...[Icon(icone, size: 14, color: cor), const SizedBox(width: 4)],
-          Text(texto, style: LfTexto.rotulo.copyWith(color: cor, fontWeight: FontWeight.w600)),
-        ]),
-      );
+        ];
+        if (!c.maxWidth.isFinite) {
+          return Row(mainAxisSize: MainAxisSize.min, children: [...icones, Text(texto, style: estilo)]);
+        }
+        return Row(mainAxisSize: MainAxisSize.min, children: [
+          ...icones,
+          Flexible(child: Text(texto, style: estilo)),
+        ]);
+      }),
+    );
+  }
 }
 
 /// Pílula neutra com borda (unidade, turno, anos de casa).
