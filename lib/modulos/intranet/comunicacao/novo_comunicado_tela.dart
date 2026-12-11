@@ -59,7 +59,7 @@ class _NovoComunicadoTelaState extends State<NovoComunicadoTela> {
     return t.length <= 140 ? t : '${t.substring(0, 139).trimRight()}…';
   }
 
-  void _publicar() {
+  void _publicar({bool rascunho = false}) {
     if (!(_chave.currentState?.validate() ?? false)) return;
     final s = context.sessao;
     final titulo = _titulo.text.trim();
@@ -67,7 +67,7 @@ class _NovoComunicadoTelaState extends State<NovoComunicadoTela> {
     final opcoes = _opcoes(s, _tipo);
     final valor = _valor != null && opcoes.contains(_valor) ? _valor : (opcoes.isEmpty ? null : opcoes.first);
     final publico = _tipo == TipoPublico.todos || valor == null ? const Publico.todos() : Publico(_tipo, valor);
-    s.publicar(Comunicado(
+    final c = Comunicado(
       id: 'n${DateTime.now().millisecondsSinceEpoch}',
       titulo: titulo,
       resumo: _resumoDe(conteudo),
@@ -78,7 +78,15 @@ class _NovoComunicadoTelaState extends State<NovoComunicadoTela> {
       publico: publico,
       fixado: _fixar,
       exigeConfirmacao: _confirmar,
-    ));
+    );
+    if (rascunho) {
+      // V9: rascunho fica em Gerenciar comunicados › Rascunhos.
+      s.salvarRascunhoComunicado(c);
+      lfAviso(context, 'Rascunho salvo');
+      context.go('/comunicacao/gerir');
+      return;
+    }
+    s.publicar(c);
     lfAviso(context, 'Comunicado publicado');
     context.go('/comunicacao');
   }
@@ -243,9 +251,9 @@ class _NovoComunicadoTelaState extends State<NovoComunicadoTela> {
           Row(children: [
             Expanded(
               child: LfBotao.contorno(
-                rotulo: 'Cancelar',
+                rotulo: 'Salvar rascunho',
                 expandir: true,
-                aoTocar: () => context.go('/comunicacao'),
+                aoTocar: () => _publicar(rascunho: true),
               ),
             ),
             const SizedBox(width: 8),

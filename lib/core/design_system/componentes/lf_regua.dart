@@ -86,7 +86,7 @@ class LfRegua extends StatelessWidget {
           SizedBox(
             height: 14,
             child: Stack(children: [
-              for (final h in [0, 3, 6, 9, 12, 15, 18, 21, 24])
+              for (final h in (w < 260 ? [0, 6, 12, 18, 24] : [0, 3, 6, 9, 12, 15, 18, 21, 24]))
                 Positioned(
                   left: (w * h / 24 - (h == 24 ? 22 : h == 0 ? 0 : 11)).clamp(0, w - 22),
                   child: Text('${h.toString().padLeft(2, '0')}h', style: LfTexto.legenda),

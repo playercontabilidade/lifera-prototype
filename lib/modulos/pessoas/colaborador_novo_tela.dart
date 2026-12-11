@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/acesso/modulo.dart';
 import '../../core/design_system/lf.dart';
 import '../../core/sessao/sessao.dart';
 import '../../core/util/formatos.dart';
@@ -115,7 +116,17 @@ class _ColaboradorNovoTelaState extends State<ColaboradorNovoTela> {
       return;
     }
     if (_passo == 3) {
-      lfAviso(context, 'Protótipo: o colaborador não foi criado');
+      final s = context.sessao;
+      final nova = s.gerarChecklist(
+        nome: _nome.text.trim(),
+        cargo: _cargo,
+        entrada: LfCampoData.ler(_inicio.text) ?? DateTime.now(),
+        gestorId: s.perfil == Perfil.gestor ? s.eu.id : null,
+      );
+      lfAviso(
+        context,
+        'Protótipo: o colaborador não foi criado. Checklist de integração gerado com ${Fmt.plural(s.tarefasIntegracao(nova.id).length, 'tarefa', 'tarefas')}',
+      );
       context.go('/pessoas/colaboradores');
       return;
     }

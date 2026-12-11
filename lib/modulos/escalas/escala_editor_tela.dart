@@ -186,114 +186,149 @@ class _EscalaEditorTelaState extends State<EscalaEditorTela> {
     );
   }
 
-  Widget _grade(BuildContext context, List<int> dias, Escala e) {
-    const larguraNome = 120.0;
-    const larguraFim = 112.0;
+  /// Marca/desmarca o dia; ao marcar sem jornada, cria 08:00–12:00 e 13:00–17:48.
+  void _aoMarcarDia(int d, bool marcado) {
+    setState(() {
+      if (marcado) {
+        _trabalha.add(d);
+        _semana[d] ??= [const Jornada(480, 720), const Jornada(780, 1068)];
+      } else {
+        _trabalha.remove(d);
+      }
+    });
+  }
 
-    Widget linha(int d) {
-      final ativo = d == 0 || _trabalha.contains(d);
-      final jors = _semana[d] ?? [];
-      final previsto = e.previstoDia(d);
-      return Container(
-        constraints: const BoxConstraints(minHeight: 46),
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: LfCores.regra))),
-        child: Row(children: [
-          SizedBox(
-            width: larguraNome,
-            child: Row(children: [
-              if (d != 0)
-                SizedBox(
-                  width: 28,
-                  child: Checkbox(
-                    value: ativo,
-                    visualDensity: VisualDensity.compact,
-                    onChanged: (v) => setState(() {
-                      if (v ?? false) {
-                        _trabalha.add(d);
-                        _semana[d] ??= [const Jornada(480, 720), const Jornada(780, 1068)];
-                      } else {
-                        _trabalha.remove(d);
-                      }
-                    }),
-                  ),
-                ),
-              Expanded(
-                child: Text(
-                  d == 0 ? 'Jornada (modelo)' : _diasLongos[d - 1],
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: LfTexto.forte.copyWith(fontSize: 13, color: ativo ? LfCores.texto : LfCores.texto2),
-                ),
-              ),
-            ]),
-          ),
-          Expanded(
-            child: ativo
-                ? LfRegua(
-                    jornadas: jors,
-                    altura: 28,
-                    textos: true,
-                    aoTocar: (i) => _editar(context, d, i),
-                  )
-                : Text('Folga', style: LfTexto.rotulo),
-          ),
-          SizedBox(
-            width: larguraFim,
-            child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-              if (ativo && jors.isNotEmpty)
-                Text(
-                  Fmt.horasMin(previsto),
-                  style: LfTexto.rotulo.copyWith(color: LfCores.texto, fontWeight: FontWeight.w600),
-                ),
-              if (ativo)
-                LfBotaoIcone(
-                  icone: Icons.add,
-                  dica: 'Adicionar jornada',
-                  aoTocar: () => _adicionar(context, d),
-                ),
-            ]),
-          ),
-        ]),
+  Widget _caixaDia(int d, bool ativo) => SizedBox(
+        width: 28,
+        child: Checkbox(
+          value: ativo,
+          visualDensity: VisualDensity.compact,
+          onChanged: (v) => _aoMarcarDia(d, v ?? false),
+        ),
       );
-    }
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (_tipo.cicloUnico)
-        Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: LfCores.nota,
-            borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa),
-            border: Border.all(color: LfCores.notaBorda),
-          ),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(Icons.info_outline, size: 18, color: LfCores.avisoTexto),
-            const SizedBox(width: 10),
+  Widget _grade(BuildContext context, List<int> dias, Escala e) {
+    return LayoutBuilder(builder: (context, c) {
+      final estreita = c.maxWidth < 560;
+      const larguraNome = 120.0;
+      const larguraFim = 112.0;
+
+      Widget linha(int d) {
+        final ativo = d == 0 || _trabalha.contains(d);
+        final jors = _semana[d] ?? [];
+        final previsto = e.previstoDia(d);
+        final nome = Text(
+          d == 0 ? 'Jornada (modelo)' : _diasLongos[d - 1],
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: LfTexto.forte.copyWith(fontSize: 13, color: ativo ? LfCores.texto : LfCores.texto2),
+        );
+        final total = ativo && jors.isNotEmpty
+            ? Text(
+                Fmt.horasMin(previsto),
+                style: LfTexto.rotulo.copyWith(color: LfCores.texto, fontWeight: FontWeight.w600),
+              )
+            : null;
+        final mais = ativo
+            ? LfBotaoIcone(
+                icone: Icons.add,
+                dica: 'Adicionar jornada',
+                aoTocar: () => _adicionar(context, d),
+              )
+            : null;
+        final regua = LfRegua(
+          jornadas: jors,
+          altura: 28,
+          textos: true,
+          aoTocar: (i) => _editar(context, d, i),
+        );
+
+        if (estreita) {
+          return Container(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: const BoxDecoration(border: Border(top: BorderSide(color: LfCores.regra))),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                if (d != 0) _caixaDia(d, ativo),
+                Expanded(child: nome),
+                if (!ativo) Text('Folga', style: LfTexto.rotulo),
+                ?total,
+                ?mais,
+              ]),
+              if (ativo) ...[
+                const SizedBox(height: 6),
+                regua,
+              ],
+            ]),
+          );
+        }
+
+        return Container(
+          constraints: const BoxConstraints(minHeight: 46),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: LfCores.regra))),
+          child: Row(children: [
+            SizedBox(
+              width: larguraNome,
+              child: Row(children: [
+                if (d != 0) _caixaDia(d, ativo),
+                Expanded(child: nome),
+              ]),
+            ),
             Expanded(
-              child: Text(
-                'Para a escala 12x36 e 24x48 funcionar, preencha a Data de início no cadastro de cada colaborador que a usa.',
-                style: LfTexto.corpo2.copyWith(color: LfCores.avisoTexto),
-              ),
+              child: ativo ? regua : Text('Folga', style: LfTexto.rotulo),
+            ),
+            SizedBox(
+              width: larguraFim,
+              child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                ?total,
+                ?mais,
+              ]),
             ),
           ]),
+        );
+      }
+
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (_tipo.cicloUnico)
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: LfCores.nota,
+              borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa),
+              border: Border.all(color: LfCores.notaBorda),
+            ),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Icon(Icons.info_outline, size: 18, color: LfCores.avisoTexto),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Para a escala 12x36 e 24x48 funcionar, preencha a Data de início no cadastro de cada colaborador que a usa.',
+                  style: LfTexto.corpo2.copyWith(color: LfCores.avisoTexto),
+                ),
+              ),
+            ]),
+          ),
+        if (estreita)
+          const LfRegua(jornadas: [], altura: 0, marcas: true)
+        else
+          const Row(children: [
+            SizedBox(width: larguraNome),
+            Expanded(child: LfRegua(jornadas: [], altura: 0, marcas: true)),
+            SizedBox(width: larguraFim),
+          ]),
+        const SizedBox(height: 8),
+        for (final d in dias) linha(d),
+        const SizedBox(height: 4),
+        Text(
+          'Toque numa barra para editar ou remover a jornada. Use o + para adicionar outra no mesmo dia.',
+          style: LfTexto.rotulo,
         ),
-      const Row(children: [
-        SizedBox(width: larguraNome),
-        Expanded(child: LfRegua(jornadas: [], altura: 0, marcas: true)),
-        SizedBox(width: larguraFim),
-      ]),
-      const SizedBox(height: 8),
-      for (final d in dias) linha(d),
-      const SizedBox(height: 4),
-      Text(
-        'Toque numa barra para editar ou remover a jornada. Use o + para adicionar outra no mesmo dia.',
-        style: LfTexto.rotulo,
-      ),
-      const SizedBox(height: 12),
-      const LegendaDaEscala(),
-    ]);
+        const SizedBox(height: 12),
+        const LegendaDaEscala(),
+      ]);
+    });
   }
 
   void _salvar() {

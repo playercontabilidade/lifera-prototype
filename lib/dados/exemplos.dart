@@ -20,6 +20,8 @@ abstract final class Exemplos {
     unidades: const ['Sede Goiânia', 'Canteiro Jardim América'],
     contratados: const {
       Modulo.comunicacao,
+      Modulo.publicacoes,
+      Modulo.adminIntranet,
       Modulo.sobre,
       Modulo.diretorio,
       Modulo.aniversariantes,
@@ -35,6 +37,8 @@ abstract final class Exemplos {
       Modulo.humorometro,
       Modulo.pessoas,
       Modulo.escalas,
+      Modulo.feriados,
+      Modulo.substituicoes,
     },
   );
 
@@ -470,6 +474,41 @@ abstract final class Exemplos {
   }
 
   /// Feed do mural (sem post de aniversário — aniversário fica na lateral).
+  /// As 9 publicações do mockup V2, com datas relativas a hoje. Autor 1 = RH; 4 = gestor de Obras.
+  static List<PublicacaoProgramada> publicacoesProgramadas(Empresa e) {
+    final h = hoje;
+    DateTime d(int dias, int hora, [int min = 0]) => DateTime(h.year, h.month, h.day + dias, hora, min);
+    final rh = '${e.id}-1';
+    final gestor = '${e.id}-4';
+    final obras = Publico(TipoPublico.departamento, departamentos(e)[1]);
+    PublicacaoProgramada pub(int n, TipoPublicacao t, String titulo, DateTime? q, StatusPublicacao st,
+            {bool mural = false, String? autor, Publico publico = const Publico.todos(), int vistos = 0}) =>
+        PublicacaoProgramada(
+          id: '${e.id}-pub-$n',
+          tipo: t,
+          titulo: titulo,
+          texto: titulo,
+          autorId: autor ?? rh,
+          status: st,
+          quando: q,
+          publico: publico,
+          noMural: mural,
+          muralAte: mural && q != null ? q.add(const Duration(days: 7)) : null,
+          vistos: vistos,
+        );
+    return [
+      pub(1, TipoPublicacao.aviso, 'Horário especial no próximo feriado', d(1, 8), StatusPublicacao.programada, mural: true),
+      pub(2, TipoPublicacao.evento, 'Confraternização: confirme sua presença', d(2, 9), StatusPublicacao.programada, mural: true),
+      pub(3, TipoPublicacao.noticia, 'Novo benefício: vale-academia', d(4, 10), StatusPublicacao.programada),
+      pub(4, TipoPublicacao.aviso, 'Troca de EPI na próxima segunda', d(5, 7), StatusPublicacao.programada, autor: gestor, publico: obras),
+      pub(5, TipoPublicacao.reconhecimento, 'Destaque do mês: equipe Comercial', d(8, 9), StatusPublicacao.programada, mural: true),
+      pub(6, TipoPublicacao.fotos, 'Fotos da confraternização', d(-1, 21, 40), StatusPublicacao.publicada, mural: true, vistos: 18),
+      pub(7, TipoPublicacao.noticia, 'Campanha de vacinação contra a gripe', d(-7, 11, 30), StatusPublicacao.publicada, vistos: 21),
+      pub(8, TipoPublicacao.aviso, 'Troca do uniforme da equipe de Obras', d(-9, 14, 30), StatusPublicacao.publicada, publico: obras, vistos: 9),
+      pub(9, TipoPublicacao.noticia, 'Resultado da pesquisa de clima', null, StatusPublicacao.rascunho),
+    ];
+  }
+
   static List<Publicacao> publicacoes(Empresa e, List<Comunicado> comunicados) {
     final id = e.id;
     Comunicado? c(String cid) {
@@ -555,13 +594,13 @@ abstract final class Exemplos {
     final h = hoje;
     DateTime d(int n) => DateTime(h.year, h.month, h.day + n);
     return [
-      Evento(id: 'e-hist1', titulo: 'Vistoria do Bloco B', data: d(-12), hora: '08:30', local: 'Obra Bloco B', vao: 6, cor: LfCores.neutro),
-      Evento(id: 'e-hist2', titulo: 'Aniversariantes do mês', data: d(-5), hora: '16:00', local: 'Copa', vao: 22, cor: LfCores.secundariaTexto),
-      Evento(id: 'e-hoje', titulo: 'Reunião de obra semanal', data: d(0), hora: '10:00', local: 'Sala de reunião 1', vao: 9, cor: LfCores.primaria),
-      Evento(id: 'e-ama', titulo: 'Café com a diretoria', data: d(1), hora: '15:00', local: 'Auditório', vao: 30, cor: LfCores.moldura2),
-      Evento(id: 'e1', titulo: 'Integração de novos colaboradores', data: d(2), hora: '09:00', local: 'Sala de treinamento', vao: 8, cor: LfCores.secundariaTexto),
-      Evento(id: 'e2', titulo: 'Treinamento de segurança (NR-35)', data: d(6), hora: '14:00', local: 'Canteiro Jardim América', vao: 21, cor: LfCores.avisoTexto),
-      Evento(id: 'e3', titulo: 'Confraternização de fim de ano', data: DateTime(h.year, 12, 12), hora: '19:00', local: 'Salão de eventos', vao: 64, cor: LfCores.erroTexto),
+      Evento(id: 'e-hist1', titulo: 'Vistoria do Bloco B', data: d(-12), hora: '08:30', local: 'Obra Bloco B', vao: 6, cor: LfCores.neutro, inicio: 8.5, fim: 10, organizadorId: 'horizonte-4'),
+      Evento(id: 'e-hist2', titulo: 'Aniversariantes do mês', data: d(-5), hora: '16:00', local: 'Copa', vao: 22, cor: LfCores.secundariaTexto, inicio: 16, fim: 17, organizadorId: 'horizonte-1'),
+      Evento(id: 'e-hoje', titulo: 'Reunião de obra semanal', data: d(0), hora: '10:00', local: 'Sala de reunião 1', vao: 9, cor: LfCores.primaria, inicio: 10, fim: 11, organizadorId: 'horizonte-4', salaIdx: 0, pedeConfirmacao: true),
+      Evento(id: 'e-ama', titulo: 'Café com a diretoria', data: d(1), hora: '15:00', local: 'Auditório', vao: 30, cor: LfCores.moldura2, inicio: 15, fim: 17, organizadorId: 'horizonte-0', salaIdx: 3),
+      Evento(id: 'e1', titulo: 'Integração de novos colaboradores', data: d(2), hora: '09:00', local: 'Sala de treinamento', vao: 8, cor: LfCores.secundariaTexto, inicio: 9, fim: 12, organizadorId: 'horizonte-1', salaIdx: 2, pedeConfirmacao: true),
+      Evento(id: 'e2', titulo: 'Treinamento de segurança (NR-35)', data: d(6), hora: '14:00', local: 'Canteiro Jardim América', vao: 21, cor: LfCores.avisoTexto, inicio: 14, fim: 17, organizadorId: 'horizonte-4'),
+      Evento(id: 'e3', titulo: 'Confraternização de fim de ano', data: DateTime(h.year, 12, 12), hora: '19:00', local: 'Salão de eventos', vao: 64, cor: LfCores.erroTexto, inicio: 19, fim: 23, organizadorId: 'horizonte-0', pedeConfirmacao: true),
     ];
   }
 
@@ -649,10 +688,10 @@ abstract final class Exemplos {
   }
 
   static const salas = [
-    Sala(nome: 'Sala de reunião 1', capacidade: 8, recursos: 'TV, videoconferência'),
-    Sala(nome: 'Sala de reunião 2', capacidade: 6, recursos: 'TV'),
-    Sala(nome: 'Sala de treinamento', capacidade: 20, recursos: 'Projetor, 20 cadeiras'),
-    Sala(nome: 'Auditório', capacidade: 60, recursos: 'Som, projetor, palco'),
+    Sala(nome: 'Sala de reunião 1', capacidade: 8, recursos: 'TV, videoconferência', quemPodeReservar: 'Todos', limiteHoras: 2),
+    Sala(nome: 'Sala de reunião 2', capacidade: 6, recursos: 'TV', quemPodeReservar: 'Todos', limiteHoras: 2),
+    Sala(nome: 'Sala de treinamento', capacidade: 20, recursos: 'Projetor, 20 cadeiras', quemPodeReservar: 'RH e gestores', limiteHoras: 4),
+    Sala(nome: 'Auditório', capacidade: 60, recursos: 'Som, projetor, palco', quemPodeReservar: 'Só RH', limiteHoras: 8),
   ];
 
   static List<Reserva> reservas() {
@@ -701,17 +740,36 @@ abstract final class Exemplos {
       };
     }
 
+    // Os prazos do exemplo ("27/11") estavam contados com "hoje" em 28/11; são deslocados para o hoje real,
+    // para que atrasada seja sempre "prazo passou e status diferente de feito".
+    final hojeDia = DateTime(hoje.year, hoje.month, hoje.day);
+    DateTime prazoDe(String texto) {
+      final p = texto.substring(0, 5).split('/');
+      final delta = DateTime.utc(2001, int.parse(p[1]), int.parse(p[0])).difference(DateTime.utc(2001, 11, 28)).inDays;
+      return DateTime(hojeDia.year, hojeDia.month, hojeDia.day + delta);
+    }
+
+    String doisDig(int n) => n.toString().padLeft(2, '0');
     return [
       for (var i = 0; i < base.length; i++)
-        Tarefa(
-          id: '$pessoaNovaId|${base[i].$1}',
-          fase: base[i].$2,
-          titulo: base[i].$3,
-          responsavelId: base[i].$4,
-          prazo: base[i].$5,
-          atrasada: base[i].$6,
-          status: statusPadrao(i),
-        ),
+        () {
+          final dia = prazoDe(base[i].$5);
+          final status = statusPadrao(i);
+          return Tarefa(
+            id: '$pessoaNovaId|${base[i].$1}',
+            fase: base[i].$2,
+            titulo: base[i].$3,
+            responsavelId: base[i].$4,
+            pessoaId: pessoaNovaId,
+            prazo: '${doisDig(dia.day)}/${doisDig(dia.month)}',
+            prazoDia: dia,
+            atrasada: status != StatusTarefa.feito && dia.isBefore(hojeDia),
+            status: status,
+            obrigatoria: base[i].$1 != 't9',
+            concluidaEm: status == StatusTarefa.feito ? dia : null,
+            concluidaPor: status == StatusTarefa.feito ? (base[i].$4 ?? pessoaNovaId) : null,
+          );
+        }(),
     ];
   }
 
@@ -900,6 +958,36 @@ abstract final class Exemplos {
 
   static List<ConteudoBiblioteca> trilha(Empresa e) =>
       conteudos(e).where((c) => c.etapaTrilha != null).toList()..sort((a, b) => a.etapaTrilha!.compareTo(b.etapaTrilha!));
+
+  /// Etapas iniciais da trilha: as 5 primeiras obrigatórias, a última opcional.
+  static List<EtapaTrilha> etapasTrilha(Empresa e) {
+    const prazos = [1, 3, 7, 7, 15, 30];
+    final t = trilha(e);
+    return [
+      for (final (i, c) in t.indexed) EtapaTrilha(conteudoId: c.id, obrigatoria: i < 5, prazoDias: prazos[i < prazos.length ? i : prazos.length - 1]),
+    ];
+  }
+
+  /// Quiz de segurança da trilha (conteúdo b5).
+  static ConfigQuiz quizSeguranca() => ConfigQuiz(
+        notaMinima: 70,
+        tentativas: 3,
+        perguntas: [
+          PerguntaQuiz(
+            texto: 'Qual a altura mínima que exige cinto de segurança?',
+            alternativas: ['1,0 m', '1,5 m', '2,0 m', '3,0 m'],
+            certa: 2,
+            explicacao: 'A NR-35 vale a partir de 2 metros.',
+          ),
+          PerguntaQuiz(texto: 'Quem pode liberar uma área isolada?', alternativas: ['Qualquer colega', 'Só o responsável pela área', 'O vigia'], certa: 1),
+          PerguntaQuiz(
+            texto: 'O que fazer ao ver um equipamento danificado?',
+            alternativas: ['Usar com cuidado', 'Avisar o gestor e não usar', 'Consertar sozinho'],
+            certa: 1,
+            explicacao: 'Equipamento danificado sai de uso.',
+          ),
+        ],
+      );
 
   static const andamentoNovosColaboradores = [
     AndamentoTrilha(nome: 'Camila Duarte', etapasFeitas: 6),

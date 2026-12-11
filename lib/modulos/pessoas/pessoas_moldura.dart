@@ -36,6 +36,7 @@ class PessoasMoldura extends StatelessWidget {
           const LfAba('locais', 'Locais de trabalho'),
           const LfAba('motivos', 'Motivos de desligamento'),
           const LfAba('campos', 'Campos personalizados'),
+          const LfAba('audit', 'Auditoria'),
         ],
         selecionada: aba,
         aoTrocar: (v) => context.go(switch (v) {
@@ -44,6 +45,7 @@ class PessoasMoldura extends StatelessWidget {
           'locais' => '/pessoas/locais',
           'motivos' => '/pessoas/motivos',
           'campos' => '/pessoas/campos',
+          'audit' => '/pessoas/auditoria',
           _ => '/pessoas/colaboradores',
         }),
         direita: LfBusca(dica: busca, largura: 220, compacta: true, aoMudar: aoBuscar ?? (_) {}),

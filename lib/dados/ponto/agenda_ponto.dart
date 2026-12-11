@@ -63,6 +63,27 @@ class FeriasColetivas {
   bool get antecedenciaOk => comunicadaEm != null && inicio.difference(comunicadaEm!).inDays >= 15;
 }
 
+/// Período de férias de uma pessoa (Fase 5). Em `aVencer`, [dias] é o saldo e não há [inicio].
+class PeriodoFerias {
+  const PeriodoFerias({
+    required this.id,
+    required this.pessoaId,
+    required this.situacao,
+    required this.dias,
+    this.inicio,
+    this.venceEm,
+  });
+
+  final String id;
+  final String pessoaId;
+  final SituacaoFerias situacao;
+  final int dias;
+  final DateTime? inicio;
+  final DateTime? venceEm;
+
+  DateTime? get fim => inicio?.add(Duration(days: dias - 1));
+}
+
 class Substituicao {
   const Substituicao({
     required this.id,

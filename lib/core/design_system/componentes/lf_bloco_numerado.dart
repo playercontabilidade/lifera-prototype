@@ -28,7 +28,14 @@ class LfBlocoNumerado extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            Text(titulo, style: LfTexto.tituloCartao),
+            Expanded(
+              child: Text(
+                titulo,
+                style: LfTexto.tituloCartao,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ]),
           const SizedBox(height: 14),
           filho,

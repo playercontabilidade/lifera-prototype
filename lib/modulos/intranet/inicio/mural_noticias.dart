@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/design_system/lf.dart';
 import '../../../core/sessao/sessao.dart';
+import '../../../core/util/formatos.dart';
 import '../../../dados/capa.dart';
 import '../../../dados/exemplos.dart';
 import '../../../dados/modelos.dart';
@@ -50,22 +51,45 @@ class _MuralNoticiasState extends State<MuralNoticias> {
   bool _pausado = false;
 
   List<_Noticia> _noticias(SessaoDemo s) {
-    final hoje = s.pessoas
-        .where((p) => p.nascimento.month == Exemplos.hoje.month && p.nascimento.day == Exemplos.hoje.day)
-        .toList();
+    // V10: o parabéns automático segue a configuração (ligado, hora, arte, foto) e pula quem escondeu ou foi pulado.
+    final cfg = s.configAniversarios;
+    final ci = s.configIntranet;
+    final h = Exemplos.hoje;
+    final hoje = cfg.ligado
+        ? s.pessoas
+            .where((p) => p.nascimento.month == h.month && p.nascimento.day == h.day && !s.escondeAniversario(p.id) && !s.pulouAniversario(p.id))
+            .toList()
+        : const <Pessoa>[];
+    final casaHoje = cfg.ligado
+        ? s.pessoas.where((p) => p.ingresso.month == h.month && p.ingresso.day == h.day && p.ingresso.year < h.year).toList()
+        : const <Pessoa>[];
+    String arteRotulo(String? modelo, int i) => modelo != null ? 'arte da empresa' : 'arte ${artesParabens[i].$1}';
     final fixado = s.comunicados.where((c) => c.fixado).toList();
     return [
       if (hoje.isNotEmpty)
         _Noticia(
-          etiqueta: 'Aniversário · publicado às 08:00 pelo RH',
+          etiqueta: 'Aniversário · publicado às ${cfg.hora} pelo RH',
           titulo: 'Parabéns, ${hoje.first.primeiroNome}!',
           texto:
               'Hoje é dia de ${hoje.first.nome}, ${hoje.first.cargo.toLowerCase()} do ${hoje.first.departamento}. Deixe sua mensagem!',
-          cor: LfCores.secundariaTexto,
+          cor: ci.modeloIdade != null ? LfCores.secundariaTexto : artesParabens[ci.arteIdade].$2,
           icone: Icons.cake_outlined,
-          pessoa: hoje.first,
+          pessoa: ci.fotoNaArte ? hoje.first : null,
+          foto: ci.fotoNaArte ? null : FotoExemplo(arteRotulo(ci.modeloIdade, ci.arteIdade), Icons.cake_outlined, artesParabens[ci.arteIdade].$2, artesParabens[ci.arteIdade].$3),
           acao: 'Dar parabéns',
           aoTocar: () => s.darParabens(hoje.first.id),
+        ),
+      for (final p in casaHoje.take(1))
+        _Noticia(
+          etiqueta: 'Tempo de casa · publicado às ${cfg.hora} pelo RH',
+          titulo: '${h.year - p.ingresso.year} ${h.year - p.ingresso.year == 1 ? 'ano' : 'anos'} de casa, ${p.primeiroNome}!',
+          texto: 'Obrigado por construir esta história com a gente. Deixe sua mensagem para ${p.primeiroNome}.',
+          cor: ci.modeloCasa != null ? LfCores.primaria : artesParabens[ci.arteCasa].$2,
+          icone: Icons.workspace_premium_outlined,
+          pessoa: ci.fotoNaArte ? p : null,
+          foto: ci.fotoNaArte ? null : FotoExemplo(arteRotulo(ci.modeloCasa, ci.arteCasa), Icons.workspace_premium_outlined, artesParabens[ci.arteCasa].$2, artesParabens[ci.arteCasa].$3),
+          acao: 'Dar parabéns',
+          aoTocar: () => s.darParabens(p.id),
         ),
       for (final c in fixado.take(1))
         _Noticia(
@@ -77,27 +101,27 @@ class _MuralNoticiasState extends State<MuralNoticias> {
           acao: 'Ler comunicado',
           aoTocar: () => context.go('/comunicacao/${c.id}'),
         ),
-      _Noticia(
-        etiqueta: 'Fotos · Confraternização',
-        titulo: 'As fotos da confraternização chegaram',
-        texto: '12 fotos no álbum da Galeria. Marque os colegas e reviva a noite.',
-        cor: LfCores.moldura2,
-        icone: Icons.photo_library_outlined,
-        foto: const FotoExemplo('Confraternização', Icons.celebration_outlined, LfCores.primaria, LfCores.primaria2),
-        acao: 'Ver fotos',
-        aoTocar: () => context.go('/galeria'),
-      ),
-      _Noticia(
-        etiqueta: 'Evento · 12 de dezembro',
-        titulo: 'Confraternização de fim de ano',
-        texto: 'Salão de eventos, às 19h. Confirme sua presença até sexta-feira.',
-        cor: LfCores.erroTexto,
-        icone: Icons.celebration_outlined,
-        foto: const FotoExemplo('Salão de eventos', Icons.nightlife_outlined, LfCores.erroTexto, LfCores.erro),
-        acao: 'Vou participar',
-        quando: 'em 12 dias',
-        aoTocar: () => context.go('/agenda'),
-      ),
+      // V2: publicações com "Mostrar no mural de notícias" (no lugar dos 2 exemplos fixos).
+      for (final p in s.publicacoesNoMuralNoticias)
+        _Noticia(
+          etiqueta: p.tipo.rotulo,
+          quando: p.quando == null ? null : Fmt.quando(p.quando!),
+          titulo: p.titulo,
+          texto: p.texto == p.titulo ? 'Publicado por ${s.pessoa(p.autorId)?.nome ?? 'RH'} para ${p.publico.rotulo.toLowerCase()}.' : p.texto,
+          cor: p.tipo.cor,
+          icone: p.tipo.icone,
+          foto: FotoExemplo(p.tipo.rotulo, p.tipo.icone, p.tipo.cor, LfCores.primaria2),
+          acao: switch (p.tipo) {
+            TipoPublicacao.fotos => 'Ver fotos',
+            TipoPublicacao.evento => 'Ver na Agenda',
+            _ => 'Ver no Início',
+          },
+          aoTocar: () => context.go(switch (p.tipo) {
+            TipoPublicacao.fotos => '/galeria',
+            TipoPublicacao.evento => '/agenda',
+            _ => '/inicio',
+          }),
+        ),
     ];
   }
 
@@ -196,6 +220,15 @@ class _Slide extends StatelessWidget {
     final texto = Padding(
       padding: EdgeInsets.fromLTRB(24, 24, 24, estreito ? 44 : 48),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+        // Na tela estreita o rosto vai pequeno acima do texto (atrás dele ficava ilegível).
+        if (estreito && n.pessoa != null) ...[
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+            child: LfAvatar(id: n.pessoa!.id, nome: n.pessoa!.nome, tamanho: 44),
+          ),
+          const SizedBox(height: 10),
+        ],
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(color: LfCores.sobreCapaEtiqueta, borderRadius: BorderRadius.circular(LfMedidas.cantoEtiqueta)),
@@ -252,7 +285,7 @@ class _Slide extends StatelessWidget {
       color: n.cor,
       child: estreito
           ? Stack(fit: StackFit.expand, children: [
-              Opacity(opacity: 0.25, child: visual),
+              if (n.pessoa == null) Opacity(opacity: 0.25, child: visual),
               texto,
             ])
           : Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

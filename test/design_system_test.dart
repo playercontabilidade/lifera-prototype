@@ -1,6 +1,7 @@
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lifera/core/design_system/lf.dart';
@@ -320,5 +321,140 @@ void main() {
     await tester.pumpAndSettle();
     expect(chamou, isTrue);
     expect(find.text('Confirmar'), findsNothing);
+  });
+
+  // C8 · campos no padrão comum ------------------------------------------------
+  Widget campoApp(Widget filho) => MaterialApp(
+        theme: lfTema(),
+        home: Scaffold(body: Padding(padding: const EdgeInsets.all(24), child: Form(child: filho))),
+      );
+
+  List<BoxShadow> halos(WidgetTester tester) => [
+        for (final e in find.byType(AnimatedContainer).evaluate())
+          ...?((e.widget as AnimatedContainer).decoration as BoxDecoration?)?.boxShadow,
+      ];
+
+  testWidgets('(a) LfCampo com foco tem halo de 3px na cor foco; sem foco, não', (tester) async {
+    await tester.pumpWidget(campoApp(const LfCampo(rotulo: 'Nome')));
+    expect(halos(tester), isEmpty);
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+    final h = halos(tester);
+    expect(h, hasLength(1));
+    expect(h.single.spreadRadius, 3);
+    expect(h.single.color, LfCores.foco);
+  });
+
+  testWidgets('(b) ajuda aparece; com erro, o erro toma o lugar', (tester) async {
+    final chave = GlobalKey<FormState>();
+    await tester.pumpWidget(MaterialApp(
+      theme: lfTema(),
+      home: Scaffold(
+        body: Form(
+          key: chave,
+          child: LfCampo(rotulo: 'CPF', ajuda: 'Só números', validador: (v) => (v ?? '').isEmpty ? 'Informe o CPF' : null),
+        ),
+      ),
+    ));
+    expect(find.text('Só números'), findsOneWidget);
+    chave.currentState!.validate();
+    await tester.pumpAndSettle();
+    expect(find.text('Informe o CPF'), findsOneWidget);
+    expect(find.text('Só números'), findsNothing);
+  });
+
+  testWidgets('(c) LfCampo de 3 linhas tem altura de pelo menos 88', (tester) async {
+    await tester.pumpWidget(campoApp(const LfCampo(rotulo: 'Texto', linhas: 3)));
+    expect(tester.getSize(find.byType(TextField)).height, greaterThanOrEqualTo(88));
+  });
+
+  testWidgets('(d) LfSelecao com 8 opções abre busca, filtra e aplica; com 5, sem busca', (tester) async {
+    var valor = 'Opção 1';
+    await tester.pumpWidget(MaterialApp(
+      theme: lfTema(),
+      home: Scaffold(
+        body: StatefulBuilder(
+          builder: (context, set) => LfSelecao<String>(
+            largura: 300,
+            valor: valor,
+            opcoes: [for (var i = 1; i <= 8; i++) 'Opção $i'],
+            rotuloDe: (x) => x,
+            aoMudar: (v) => set(() => valor = v),
+          ),
+        ),
+      ),
+    ));
+    expect(find.byType(DropdownButton<String>), findsNothing);
+    await tester.tap(find.text('Opção 1'));
+    await tester.pumpAndSettle();
+    final busca = find.widgetWithText(TextField, 'Buscar');
+    expect(busca, findsOneWidget);
+    await tester.enterText(busca, '7');
+    await tester.pumpAndSettle();
+    expect(find.text('Opção 3'), findsNothing);
+    await tester.tap(find.text('Opção 7'));
+    await tester.pumpAndSettle();
+    expect(valor, 'Opção 7');
+    expect(find.widgetWithText(TextField, 'Buscar'), findsNothing);
+
+    await tester.pumpWidget(MaterialApp(
+      theme: lfTema(),
+      home: Scaffold(
+        body: LfSelecao<String>(valor: 'A', opcoes: const ['A', 'B', 'C', 'D', 'E'], rotuloDe: (x) => x, aoMudar: (_) {}),
+      ),
+    ));
+    await tester.tap(find.text('A'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Buscar'), findsNothing);
+  });
+
+  testWidgets('(e) comBusca: false com 10 opções não mostra busca', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: lfTema(),
+      home: Scaffold(
+        body: LfSelecao<int>(
+          comBusca: false,
+          valor: 8,
+          opcoes: [for (var k = 8; k < 18; k++) k],
+          rotuloDe: (x) => '${x}h',
+          aoMudar: (_) {},
+        ),
+      ),
+    ));
+    expect(find.byType(DropdownButton<int>), findsOneWidget);
+    await tester.tap(find.text('8h'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Buscar'), findsNothing);
+  });
+
+  testWidgets('seleção longa: Esc fecha sem mudar e Enter escolhe a marcada', (tester) async {
+    var valor = 'Opção 1';
+    await tester.pumpWidget(MaterialApp(
+      theme: lfTema(),
+      home: Scaffold(
+        body: StatefulBuilder(
+          builder: (context, set) => LfSelecao<String>(
+            largura: 300,
+            valor: valor,
+            opcoes: [for (var i = 1; i <= 9; i++) 'Opção $i'],
+            rotuloDe: (x) => x,
+            aoMudar: (v) => set(() => valor = v),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('Opção 1'));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Buscar'), findsNothing);
+    expect(valor, 'Opção 1');
+    await tester.tap(find.text('Opção 1'));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(valor, 'Opção 3');
   });
 }

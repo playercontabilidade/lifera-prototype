@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../core/acesso/modulo.dart';
 import '../../../core/design_system/lf.dart';
 import '../../../core/sessao/sessao.dart';
-import '../../../dados/exemplos.dart';
 import '../../../dados/modelos.dart';
 import 'cartoes_inicio.dart';
 import 'faixa_humor_inicio.dart';
@@ -51,9 +50,8 @@ class InicioTela extends StatelessWidget {
 
     final responde =
         (s.perfil == Perfil.colaborador || s.perfil == Perfil.gestor) && s.liberado(Modulo.humorometro);
-    final posts = s.liberado(Modulo.comunicacao)
-        ? Exemplos.publicacoes(s.empresa, s.comunicados)
-        : const <Publicacao>[];
+    // V9: feed de verdade (posts novos no topo; sem apagados e tirados do ar).
+    final posts = s.liberado(Modulo.comunicacao) ? s.feed : const <Publicacao>[];
 
     return LfPagina(filhos: [
       SaudacaoInicio(gestao: gestao),
@@ -64,8 +62,7 @@ class InicioTela extends StatelessWidget {
       if (responde) ...[const SizedBox(height: LfMedidas.e12), const FaixaHumorInicio()],
       if (s.liberado(Modulo.comunicacao)) ...[
         const SizedBox(height: LfMedidas.e16),
-        const Compositor(),
-        const SizedBox(height: LfMedidas.e16),
+        if (s.podePublicarNoMural) ...[const Compositor(), const SizedBox(height: LfMedidas.e16)],
         PilhaInicio([for (final p in posts) PostInicio(post: p)]),
       ],
     ]);

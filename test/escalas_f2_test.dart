@@ -358,6 +358,228 @@ void main() {
       expect(find.text(e.nome), findsNothing);
     }
   });
+
+  testWidgets('14. Grade estreita: régua abaixo do nome em 375; mesma linha em 1440', (tester) async {
+    final s = SessaoDemo(empresa: Exemplos.construtora, perfil: Perfil.admin);
+    final reguasAltas = find.byWidgetPredicate((w) => w is LfRegua && w.altura == 28);
+
+    Future<void> conferir({required bool estreita}) async {
+      await tester.ensureVisible(find.text('Segunda'));
+      await tester.pumpAndSettle();
+      final nome = find.text('Segunda');
+      expect(nome, findsOneWidget);
+      expect(reguasAltas, findsWidgets);
+      final dyNome = tester.getTopLeft(nome).dy;
+      // Régua do dia Segunda: a de altura 28 mais próxima do nome (evita pegar o dia seguinte).
+      var melhorDy = double.infinity;
+      late double dyRegua;
+      for (var i = 0; i < reguasAltas.evaluate().length; i++) {
+        final dy = tester.getTopLeft(reguasAltas.at(i)).dy;
+        final dist = (dy - dyNome).abs();
+        if (dist < melhorDy) {
+          melhorDy = dist;
+          dyRegua = dy;
+        }
+      }
+      if (estreita) {
+        expect(dyRegua, greaterThan(dyNome + 4), reason: 'em 375 a régua fica abaixo do nome');
+      } else {
+        expect((dyRegua - dyNome).abs(), lessThan(20), reason: 'em 1440 a régua fica na mesma linha do nome');
+      }
+    }
+
+    // Overflow da casca em 375 ainda existe — ver teste 15 (só imprime; não é nosso).
+    final erros = <FlutterErrorDetails>[];
+    final anterior = FlutterError.onError;
+    FlutterError.onError = (d) {
+      if (d.toString().contains('overflowed')) {
+        erros.add(d);
+        return;
+      }
+      anterior?.call(d);
+    };
+    addTearDown(() => FlutterError.onError = anterior);
+
+    await _abrir(tester, s, const Size(375, 812), rota: '/escalas/nova');
+    await conferir(estreita: true);
+    expect(
+      erros.where((e) {
+        final t = e.toString().toLowerCase();
+        return t.contains('lib/modulos/escalas') ||
+            t.contains(r'lib\modulos\escalas') ||
+            t.contains('lf_regua.dart') ||
+            t.contains('lf_bloco_numerado.dart');
+      }),
+      isEmpty,
+      reason: 'grade/módulo Escalas e LfBlocoNumerado sem overflow',
+    );
+
+    await _abrir(tester, s, const Size(1440, 900), rota: '/escalas/nova');
+    await conferir(estreita: false);
+  });
+
+  testWidgets('15. Overflows em 375: coleta em /escalas, /escalas/nova e 12x36', (tester) async {
+    final s = SessaoDemo(empresa: Exemplos.construtora, perfil: Perfil.admin);
+    const tamanho = Size(375, 812);
+
+    Future<List<String>> coletar(String rota, {String? chave, Future<void> Function()? depois}) async {
+      final overflows = <String>[];
+      final anterior = FlutterError.onError;
+      FlutterError.onError = (d) {
+        final t = d.toString();
+        if (t.contains('overflowed')) {
+          overflows.add(t);
+          return;
+        }
+        anterior?.call(d);
+      };
+      try {
+        await _abrir(tester, s, tamanho, rota: rota, chave: chave ?? 'p2f15-$rota');
+        if (depois != null) await depois();
+        await tester.pumpAndSettle();
+      } finally {
+        FlutterError.onError = anterior;
+      }
+      return overflows;
+    }
+
+    bool nosso(String e) {
+      final a = e.toLowerCase();
+      return a.contains('lib/modulos/escalas') ||
+          a.contains('lib\\modulos\\escalas') ||
+          a.contains('lf_regua.dart') ||
+          a.contains('lf_bloco_numerado.dart');
+    }
+
+    String trecho(String raw) {
+      final widget = RegExp(r'The relevant error-causing widget was:\s*\n\s*(.+)').firstMatch(raw)?.group(1)?.trim();
+      final arquivo = RegExp(r'file:///[^\s\]]+|package:[^\s\]]+|lib[/\\][^\s:\]]+').firstMatch(raw)?.group(0);
+      final pixels = RegExp(r'overflowed by (\d+(?:\.\d+)?) pixels').firstMatch(raw)?.group(1);
+      // Linha do stack com arquivo do projeto, se houver.
+      final stackLib = RegExp(r'(lib[/\\][^\s:]+):(\d+)').firstMatch(raw);
+      return 'widget=${widget ?? "?"} arquivo=${arquivo ?? stackLib?.group(1) ?? "?"} '
+          'linha=${stackLib?.group(2) ?? "?"} pixels=${pixels ?? "?"}';
+    }
+
+    final lista = await coletar('/escalas', chave: 'p2f15-lista');
+    final nova = await coletar('/escalas/nova', chave: 'p2f15-nova');
+    final plantao = await coletar('/escalas/nova', chave: 'p2f15-12x36', depois: () async {
+      final tipo = find.byType(DropdownButton<TipoEscala>);
+      await tester.ensureVisible(tipo);
+      await tester.tap(tipo);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('12x36 (plantão)').last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Para a escala 12x36'), findsOneWidget);
+    });
+
+    // ignore: avoid_print
+    print('P2g teste 15 overflows @375:');
+    for (final (nome, erros) in [(' /escalas', lista), (' /escalas/nova', nova), (' /escalas/nova+12x36', plantao)]) {
+      // ignore: avoid_print
+      print('$nome: ${erros.length}');
+      for (final e in erros) {
+        // ignore: avoid_print
+        print('  - ${trecho(e)}${nosso(e) ? " [NOSSO]" : " [casca/fora]"}');
+      }
+    }
+
+    final todos = [...lista, ...nova, ...plantao];
+    final dentro = todos.where(nosso).toList();
+    final fora = todos.where((e) => !nosso(e)).toList();
+    // ignore: avoid_print
+    print('P2g teste 15: total=${todos.length} nosso=${dentro.length} casca/fora=${fora.length}');
+
+    expect(dentro, isEmpty, reason: 'overflows em escalas / lf_regua / lf_bloco_numerado');
+    // lf_casca.dart:170 só imprime — não falha.
+  });
+
+  testWidgets('16. Lista estreita: dias abaixo do título em 375; mesma linha em 1440', (tester) async {
+    final s = SessaoDemo(empresa: Exemplos.construtora, perfil: Perfil.admin);
+    final comercial = s.escalas.firstWhere((e) => e.nome.startsWith('Comercial'));
+    final rotuloPessoas = Fmt.plural(
+      s.pessoas.where((p) => p.escalaId == comercial.id).length,
+      'pessoa',
+      'pessoas',
+    );
+
+    Future<void> conferir({required bool estreita}) async {
+      final nome = find.text(comercial.nome);
+      expect(nome, findsWidgets);
+      await tester.ensureVisible(nome.first);
+      await tester.pumpAndSettle();
+      final dyNome = tester.getTopLeft(nome.first).dy;
+
+      final pessoas = find.text(rotuloPessoas);
+      expect(pessoas, findsWidgets);
+      final dyPessoas = tester.getTopLeft(pessoas.first).dy;
+
+      // 7 quadrados da primeira linha (Comercial) — keys escala-dia-1..7.
+      final quads = <(Offset, Size)>[];
+      for (var d = 1; d <= 7; d++) {
+        final f = find.byKey(ValueKey('escala-dia-$d'));
+        expect(f, findsWidgets, reason: 'dia $d');
+        // Várias escalas: pega o de menor dy ≥ dyNome (estreita) ou o mais perto do nome.
+        Offset? melhor;
+        Size? tam;
+        for (var i = 0; i < f.evaluate().length; i++) {
+          final top = tester.getTopLeft(f.at(i));
+          final size = tester.getSize(f.at(i));
+          if (estreita) {
+            if (top.dy > dyNome + 2 && (melhor == null || top.dy < melhor.dy)) {
+              melhor = top;
+              tam = size;
+            }
+          } else {
+            if ((top.dy - dyNome).abs() < 48 && (melhor == null || (top.dy - dyNome).abs() < (melhor.dy - dyNome).abs())) {
+              melhor = top;
+              tam = size;
+            }
+          }
+        }
+        expect(melhor, isNotNull, reason: 'quadrado dia $d na linha Comercial');
+        expect(tam, const Size(22, 22));
+        quads.add((melhor!, tam!));
+      }
+      final dyDias = quads.map((q) => q.$1.dy).reduce((a, b) => a < b ? a : b);
+
+      expect(find.byType(FittedBox), findsNothing, reason: 'sem FittedBox (P2f removido)');
+
+      if (estreita) {
+        expect(dyDias, greaterThan(dyNome + 4), reason: 'em 375 a faixa fica abaixo do título');
+        expect((dyPessoas - dyDias).abs(), lessThan(24), reason: 'pessoas na mesma linha dos dias');
+      } else {
+        expect((dyDias - dyNome).abs(), lessThan(48), reason: 'em 1440 a faixa fica na mesma linha do título');
+      }
+    }
+
+    final overflows = <FlutterErrorDetails>[];
+    final anterior = FlutterError.onError;
+    FlutterError.onError = (d) {
+      if (d.toString().contains('overflowed')) {
+        overflows.add(d);
+        return;
+      }
+      anterior?.call(d);
+    };
+    addTearDown(() => FlutterError.onError = anterior);
+
+    await _abrir(tester, s, const Size(375, 812), rota: '/escalas', chave: 'p2g16-375');
+    await conferir(estreita: true);
+    expect(
+      overflows.where((e) {
+        final t = e.toString().toLowerCase();
+        return t.contains('lib/modulos/escalas') ||
+            t.contains('lf_regua.dart') ||
+            t.contains('lf_bloco_numerado.dart');
+      }),
+      isEmpty,
+    );
+
+    overflows.clear();
+    await _abrir(tester, s, const Size(1440, 900), rota: '/escalas', chave: 'p2g16-1440');
+    await conferir(estreita: false);
+  });
 }
 
 /// Colaborador cuja escalaId não aponta para nenhuma escala (D8).
@@ -368,13 +590,13 @@ class _SessaoColabSemEscala extends SessaoDemo {
   Pessoa get eu => super.eu.copiaCom(escalaId: '__sem_escala__');
 }
 
-Future<void> _abrir(WidgetTester tester, SessaoDemo s, Size tamanho, {String rota = '/escalas'}) async {
+Future<void> _abrir(WidgetTester tester, SessaoDemo s, Size tamanho, {String rota = '/escalas', String? chave}) async {
   tester.view.physicalSize = tamanho;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(LiferaApp(
-    key: ValueKey('${s.empresa.id}-${s.perfil.name}-$rota-${tamanho.width}'),
+    key: ValueKey(chave ?? '${s.empresa.id}-${s.perfil.name}-$rota-${tamanho.width}'),
     sessao: s,
     inicial: rota,
   ));

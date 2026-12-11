@@ -158,7 +158,7 @@ class _Topo extends StatelessWidget {
     final s = context.sessao;
     final celular = MediaQuery.sizeOf(context).width < LfMedidas.pontoCelular;
     final recolhido = !celular && MediaQuery.sizeOf(context).width < LfMedidas.pontoDesktop;
-    final naoLidas = Exemplos.notificacoes(s.empresa, s.perfil).where((n) => !n.lida).length;
+    final naoLidas = s.notificacoes.where((n) => !n.lida).length;
     // Evita aviso de constante só declarada (spec T1 pede as 4 cores do topo).
     assert(_fileteAntigo.a >= 0);
     return Container(
@@ -402,49 +402,73 @@ class _ItemMenuState extends State<_ItemMenu> {
   @override
   Widget build(BuildContext context) {
     final bloqueado = widget.estado == EstadoAcesso.bloqueado;
+    final qtd = bloqueado ? 0 : context.sessao.pendenciasDoMenu(widget.modulo);
     final corTexto = widget.ativo ? Colors.white : (bloqueado ? LfCores.texto2 : LfCores.texto);
     final corIcone = widget.ativo ? Colors.white : (bloqueado ? LfCores.texto2 : LfCores.primaria);
+    final icone = Icon(widget.modulo.icone, size: 18, color: corIcone);
     final item = MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _sobre = true),
       onExit: (_) => setState(() => _sobre = false),
       child: GestureDetector(
         onTap: () => abrirModulo(context, widget.modulo, widget.estado),
+        // C9: altura mínima 36 com folga 6, rótulo em até 2 linhas (o contador nunca vira "…").
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 120),
-          height: LfMedidas.itemMenu,
+          constraints: const BoxConstraints(minHeight: LfMedidas.itemMenu),
           margin: const EdgeInsets.only(bottom: 2),
-          padding: EdgeInsets.symmetric(horizontal: widget.recolhido ? 0 : 10),
+          padding: EdgeInsets.symmetric(horizontal: widget.recolhido ? 0 : 10, vertical: widget.recolhido ? 0 : 6),
           decoration: BoxDecoration(
             color: widget.ativo ? LfCores.primaria : (_sobre ? LfCores.primaria50 : Colors.transparent),
             borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa),
           ),
-          child: Row(
-            mainAxisAlignment: widget.recolhido ? MainAxisAlignment.center : MainAxisAlignment.start,
-            children: [
-              Icon(widget.modulo.icone, size: 18, color: corIcone),
-              if (!widget.recolhido) ...[
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    widget.modulo.rotuloMenu,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13.5, fontWeight: widget.ativo ? FontWeight.w600 : FontWeight.w500, color: corTexto),
-                  ),
+          child: widget.recolhido
+              ? SizedBox(
+                  height: LfMedidas.itemMenu,
+                  child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                    icone,
+                    if (qtd > 0) Positioned(top: 2, right: 2, child: LfQtd(qtd: qtd, ativo: widget.ativo, compacto: true)),
+                  ]),
+                )
+              : Row(
+                  children: [
+                    icone,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        widget.modulo.rotuloMenu,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          height: 1.25,
+                          fontWeight: widget.ativo ? FontWeight.w600 : FontWeight.w500,
+                          color: corTexto,
+                        ),
+                      ),
+                    ),
+                    if (qtd > 0) ...[
+                      const SizedBox(width: 8),
+                      LfQtd(qtd: qtd, ativo: widget.ativo),
+                    ],
+                    if (bloqueado) Icon(Icons.lock_outline, size: 14, color: widget.ativo ? Colors.white : LfCores.texto2, semanticLabel: 'Não contratado'),
+                  ],
                 ),
-                if (bloqueado) Icon(Icons.lock_outline, size: 14, color: widget.ativo ? Colors.white : LfCores.texto2, semanticLabel: 'Não contratado'),
-              ],
-            ],
-          ),
         ),
       ),
     );
+    final pend = qtd == 1 ? '1 pendente' : '$qtd pendentes';
+    final rotulo = bloqueado ? '${widget.modulo.rotulo}, não contratado' : (qtd > 0 ? '${widget.modulo.rotulo}, $pend' : widget.modulo.rotulo);
     return Semantics(
       button: true,
       selected: widget.ativo,
-      label: bloqueado ? '${widget.modulo.rotulo}, não contratado' : widget.modulo.rotulo,
+      label: rotulo,
+      excludeSemantics: true,
       child: widget.recolhido
-          ? Tooltip(message: bloqueado ? '${widget.modulo.rotulo} (não contratado)' : widget.modulo.rotulo, child: item)
+          ? Tooltip(
+              message: bloqueado ? '${widget.modulo.rotulo} (não contratado)' : (qtd > 0 ? '${widget.modulo.rotulo} · ${LfQtd.texto(qtd)}' : widget.modulo.rotulo),
+              child: item,
+            )
           : item,
     );
   }
@@ -466,18 +490,22 @@ class _BarraInferior extends StatelessWidget {
         break;
       }
     }
-    final itens = <(String, IconData, bool, VoidCallback)>[
-      ('Início', Icons.home_outlined, ativo == Modulo.inicio, () => context.go('/inicio')),
+    var qtdPonto = 0;
+    for (final m in Modulo.values) {
+      if (m.grupo == GrupoMenu.ponto) qtdPonto += s.pendenciasDoMenu(m);
+    }
+    final itens = <(String, IconData, bool, VoidCallback, int)>[
+      ('Início', Icons.home_outlined, ativo == Modulo.inicio, () => context.go('/inicio'), 0),
       if (s.estado(Modulo.comunicacao) != EstadoAcesso.oculto)
         ('Comunicação', Icons.campaign_outlined, ativo == Modulo.comunicacao,
-            () => abrirModulo(context, Modulo.comunicacao, s.estado(Modulo.comunicacao))),
+            () => abrirModulo(context, Modulo.comunicacao, s.estado(Modulo.comunicacao)), s.pendenciasDoMenu(Modulo.comunicacao)),
       if (primeiroPonto != null)
         ('Ponto', Icons.schedule_outlined, ativo?.grupo == GrupoMenu.ponto,
-            () => abrirModulo(context, primeiroPonto!.$1, primeiroPonto.$2)),
+            () => abrirModulo(context, primeiroPonto!.$1, primeiroPonto.$2), qtdPonto),
       if (s.estado(Modulo.diretorio) != EstadoAcesso.oculto)
         ('Diretório', Icons.people_alt_outlined, ativo == Modulo.diretorio,
-            () => abrirModulo(context, Modulo.diretorio, s.estado(Modulo.diretorio))),
-      ('Mais', Icons.menu, false, () => _abrirMais(context)),
+            () => abrirModulo(context, Modulo.diretorio, s.estado(Modulo.diretorio)), 0),
+      ('Mais', Icons.menu, false, () => _abrirMais(context), 0),
     ];
     return Container(
       height: LfMedidas.barraInferior + MediaQuery.paddingOf(context).bottom,
@@ -488,12 +516,13 @@ class _BarraInferior extends StatelessWidget {
       ),
       child: Row(
         children: [
-          for (final (rotulo, icone, sel, tocar) in itens)
+          for (final (rotulo, icone, sel, tocar, qtd) in itens)
             Expanded(
               child: Semantics(
                 button: true,
                 selected: sel,
-                label: rotulo,
+                label: qtd > 0 ? '$rotulo, ${qtd == 1 ? '1 pendente' : '$qtd pendentes'}' : rotulo,
+                excludeSemantics: true,
                 child: InkWell(
                   onTap: tocar,
                   child: Column(
@@ -506,7 +535,10 @@ class _BarraInferior extends StatelessWidget {
                           color: sel ? LfCores.primaria50 : Colors.transparent,
                           borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa),
                         ),
-                        child: Icon(icone, size: 20, color: sel ? LfCores.primaria : LfCores.texto2),
+                        child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                          Icon(icone, size: 20, color: sel ? LfCores.primaria : LfCores.texto2),
+                          if (qtd > 0) Positioned(top: -4, right: 2, child: LfQtd(qtd: qtd, compacto: true)),
+                        ]),
                       ),
                       const SizedBox(height: 3),
                       Text(rotulo,

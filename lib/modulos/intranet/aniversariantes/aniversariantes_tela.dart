@@ -6,6 +6,8 @@ import '../../../core/sessao/sessao.dart';
 import '../../../core/util/formatos.dart';
 import '../../../dados/exemplos.dart';
 import '../../../dados/modelos.dart';
+import '../../../core/acesso/modulo.dart';
+import '../publicacoes/publicacoes_tela.dart' show seloParabensAutomatico;
 
 /// Aniversariantes v2 (F8): Hoje em herói, próximos / já passaram, calendário lateral.
 class AniversariantesTela extends StatefulWidget {
@@ -23,12 +25,13 @@ class _AniversariantesTelaState extends State<AniversariantesTela> {
     final s = context.sessao;
     final hoje = Exemplos.hoje;
     DateTime chave(Pessoa p) => _casa ? p.ingresso : p.nascimento;
-    bool doMes(Pessoa p) => chave(p).month == hoje.month && (!_casa || p.ingresso.year < hoje.year);
+    // V10: quem escondeu o aniversário não aparece na aba Aniversários nem no calendário dela.
+    bool doMes(Pessoa p) => chave(p).month == hoje.month && (_casa ? p.ingresso.year < hoje.year : !s.escondeAniversario(p.id));
     final lista = s.pessoas.where(doMes).toList()..sort((a, b) => chave(a).day.compareTo(chave(b).day));
     final deHoje = lista.where((p) => chave(p).day == hoje.day).toList();
     final proximos = lista.where((p) => chave(p).day > hoje.day).toList();
     final passaram = lista.where((p) => chave(p).day < hoje.day).toList();
-    final nAniv = s.pessoas.where((p) => p.nascimento.month == hoje.month).length;
+    final nAniv = s.pessoas.where((p) => p.nascimento.month == hoje.month && !s.escondeAniversario(p.id)).length;
     final nCasa = s.pessoas.where((p) => p.ingresso.month == hoje.month && p.ingresso.year < hoje.year).length;
 
     final listas = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -78,32 +81,52 @@ class _AniversariantesTelaState extends State<AniversariantesTela> {
 
 String _anosTexto(int n) => n == 1 ? '1 ano' : '$n anos';
 
-class _Hoje extends StatelessWidget {
+/// Rótulo curto do chip: a frase até o primeiro "!" ou ".", com o nome já trocado.
+String rotuloFrase(String frase) {
+  final i = frase.indexOf(RegExp(r'[!.]'));
+  final t = i < 0 ? frase : frase.substring(0, i + 1);
+  return t.length <= 34 ? t : '${t.substring(0, 33).trimRight()}…';
+}
+
+/// Cartão de quem faz aniversário hoje: herói verde + painel branco "Deseje algo a {nome}" (V2 item 9).
+class _Hoje extends StatefulWidget {
   const _Hoje({required this.p, required this.casa});
   final Pessoa p;
   final bool casa;
 
   @override
+  State<_Hoje> createState() => _HojeState();
+}
+
+class _HojeState extends State<_Hoje> {
+  final _msg = TextEditingController();
+
+  @override
+  void dispose() {
+    _msg.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final s = context.sessao;
+    final p = widget.p;
+    final casa = widget.casa;
     final anos = Exemplos.hoje.year - p.ingresso.year;
     final enviado = s.deuParabens(p.id);
+    final enviada = s.mensagemParabens(p.id);
     final outros = s.pessoas.where((x) => x.id != p.id).take(5).toList();
-    final acao = enviado
-        ? Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa)),
-            child: const LfStatus(rotulo: 'Parabéns enviado', tom: LfTom.ok),
-          )
-        : LfBotao.claro(
-            rotulo: 'Dar parabéns',
-            icone: Icons.cake_outlined,
-            aoTocar: () {
-              s.darParabens(p.id);
-              lfAviso(context, 'Parabéns enviado para ${p.primeiroNome}');
-            },
-          );
-    return LfHeroi(
+    final gestao = s.perfil == Perfil.admin || s.perfil == Perfil.rh;
+    String troca(String f) => f.replaceAll('[nome]', p.primeiroNome).replaceAll('[anos]', '$anos');
+    // V10: as frases vêm da Administração da Intranet (grupos Aniversário e Tempo de casa).
+    final frases = [for (final f in s.configIntranet.frasesDe(casa ? 'Tempo de casa' : 'Aniversário')) troca(f)];
+    final estreito = MediaQuery.sizeOf(context).width < 640;
+    void enviar() {
+      s.darParabens(p.id, mensagem: _msg.text);
+      lfAviso(context, 'Parabéns enviado para ${p.primeiroNome}');
+    }
+
+    final heroi = LfHeroi(
       cor: LfCores.secundaria,
       icone: casa ? Icons.workspace_premium_outlined : Icons.celebration_outlined,
       etiqueta: casa ? 'Hoje · ${_anosTexto(anos)} de casa' : 'Hoje é aniversário',
@@ -111,10 +134,9 @@ class _Hoje extends StatelessWidget {
       texto: '${p.cargo} · ${p.departamento}',
       inicio: Container(
         padding: const EdgeInsets.all(3),
-        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+        decoration: const BoxDecoration(color: LfCores.superficie, shape: BoxShape.circle),
         child: LfAvatar(id: p.id, nome: p.nome, tamanho: 68),
       ),
-      acao: acao,
       rodape: Row(children: [
         LfFileiraAvatares(pessoas: [for (final x in outros) (x.id, x.nome)], tamanho: 24),
         const SizedBox(width: 8),
@@ -125,6 +147,72 @@ class _Hoje extends StatelessWidget {
           ),
         ),
       ]),
+    );
+
+    final painel = Container(
+      key: ValueKey('parabens-painel-${p.id}'),
+      color: LfCores.superficie,
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text('Deseje algo a ${p.primeiroNome}', style: LfTexto.forte),
+          if (gestao && !casa && s.configAniversarios.ligado && !s.pulouAniversario(p.id))
+            LfSelo(
+              icone: Icons.schedule_send_outlined,
+              texto: 'Parabéns automático · ${s.configAniversarios.hora}',
+              cor: LfCores.primaria,
+              fundo: LfCores.primaria50,
+            ),
+        ]),
+        const SizedBox(height: 10),
+        if (enviado) ...[
+          const LfStatus(rotulo: 'Parabéns enviado', tom: LfTom.ok),
+          if (enviada != null) ...[
+            const SizedBox(height: 8),
+            Text('“$enviada”', style: LfTexto.corpo2),
+          ],
+        ] else ...[
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final texto in frases)
+              LfFiltroChip(
+                rotulo: rotuloFrase(texto),
+                ativo: _msg.text == texto,
+                aoTocar: () => setState(() => _msg.text = texto),
+              ),
+          ]),
+          const SizedBox(height: 10),
+          Flex(
+            direction: estreito ? Axis.vertical : Axis.horizontal,
+            crossAxisAlignment: estreito ? CrossAxisAlignment.stretch : CrossAxisAlignment.end,
+            children: [
+              Flexible(
+                fit: estreito ? FlexFit.loose : FlexFit.tight,
+                child: LfCampo(
+                  rotulo: 'Mensagem',
+                  dica: 'Escreva algo para ${p.primeiroNome} ou toque numa frase pronta',
+                  controlador: _msg,
+                  aoMudar: (_) => setState(() {}),
+                ),
+              ),
+              SizedBox(width: estreito ? 0 : 12, height: estreito ? 10 : 0),
+              LfBotao(
+                rotulo: _msg.text.trim().isEmpty ? 'Dar parabéns' : 'Enviar parabéns',
+                icone: Icons.send_outlined,
+                aoTocar: enviar,
+              ),
+            ],
+          ),
+        ],
+      ]),
+    );
+
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(LfMedidas.cantoKpi),
+        border: Border.all(color: LfCores.borda),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [heroi, painel]),
     );
   }
 }
@@ -210,6 +298,10 @@ class _LinhaState extends State<_Linha> {
                   Text(anos == 1 ? 'ano' : 'anos', style: LfTexto.legenda),
                 ]),
                 const SizedBox(width: 14),
+              ],
+              if (!widget.casa && !passou && MediaQuery.sizeOf(context).width >= 640 && (context.sessao.perfil == Perfil.admin || context.sessao.perfil == Perfil.rh)) ...[
+                seloParabensAutomatico(context.sessao, p),
+                const SizedBox(width: 12),
               ],
               SizedBox(
                 width: 86,

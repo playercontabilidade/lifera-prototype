@@ -1,6 +1,7 @@
 export 'componentes/lf_abas.dart';
 export 'componentes/lf_bloco_numerado.dart';
 export 'componentes/lf_botao.dart';
+export 'componentes/lf_calendario_mes.dart';
 export 'componentes/lf_campos.dart';
 export 'componentes/lf_capa.dart';
 export 'componentes/lf_cartao.dart';
@@ -8,6 +9,7 @@ export 'componentes/lf_estrutura.dart';
 export 'componentes/lf_marcadores.dart';
 export 'componentes/lf_modal.dart';
 export 'componentes/lf_padrao_v2.dart';
+export 'componentes/lf_qtd.dart';
 export 'componentes/lf_reacao.dart';
 export 'componentes/lf_regua.dart';
 export 'componentes/lf_visualizador.dart';

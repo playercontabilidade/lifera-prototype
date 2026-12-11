@@ -6,23 +6,31 @@ import '../../../modulos/intranet/inicio/foto_exemplo.dart';
 import '../lf_tokens.dart';
 
 /// Visualizador em tela cheia (F10): fundo escuro, foto 4:3, setas, miniaturas; Esc e setas do teclado.
+/// [marcadosPorIndice]: nomes das pessoas marcadas em cada foto (V4).
 Future<void> lfAbrirVisualizador(
   BuildContext context,
   List<FotoExemplo> fotos,
   int inicial, {
   String? autor,
+  Map<int, String>? marcadosPorIndice,
 }) =>
     showDialog<void>(
       context: context,
       barrierColor: LfCores.moldura.withValues(alpha: 0.95),
-      builder: (_) => _LfVisualizador(fotos: fotos, inicial: inicial, autor: autor),
+      builder: (_) => _LfVisualizador(
+        fotos: fotos,
+        inicial: inicial,
+        autor: autor,
+        marcadosPorIndice: marcadosPorIndice,
+      ),
     );
 
 class _LfVisualizador extends StatefulWidget {
-  const _LfVisualizador({required this.fotos, required this.inicial, this.autor});
+  const _LfVisualizador({required this.fotos, required this.inicial, this.autor, this.marcadosPorIndice});
   final List<FotoExemplo> fotos;
   final int inicial;
   final String? autor;
+  final Map<int, String>? marcadosPorIndice;
 
   @override
   State<_LfVisualizador> createState() => _LfVisualizadorState();
@@ -77,7 +85,25 @@ class _LfVisualizadorState extends State<_LfVisualizador> {
                       aspectRatio: 4 / 3,
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(LfMedidas.cantoKpi),
-                        child: FotoExemploImagem(foto: f, grande: true),
+                        child: Stack(fit: StackFit.expand, children: [
+                          FotoExemploImagem(foto: f, grande: true),
+                          if (widget.marcadosPorIndice?[_i] != null)
+                            Positioned(
+                              left: 12,
+                              bottom: 12,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: LfCores.barreira,
+                                  borderRadius: BorderRadius.circular(LfMedidas.cantoEtiqueta),
+                                ),
+                                child: Text(
+                                  widget.marcadosPorIndice![_i]!,
+                                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ),
+                        ]),
                       ),
                     ),
                   ),

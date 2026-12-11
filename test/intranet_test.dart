@@ -60,7 +60,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Humor por departamento'), findsNothing);
     expect(find.text('Muito ruim'), findsOneWidget);
-    expect(find.text('O RH vê a sua resposta, para poder ajudar quando precisar.'), findsOneWidget);
+    // V3 (aprovada em 2026-12-01): o voto não mostra o modo; o aviso fica só na visão da gestão.
+    expect(find.text('O RH vê a sua resposta, para poder ajudar quando precisar.'), findsNothing);
   });
 
   testWidgets('Diretório em 1280 px seleciona no painel sem mudar a rota', (tester) async {

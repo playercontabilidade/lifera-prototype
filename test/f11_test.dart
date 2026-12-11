@@ -10,6 +10,10 @@ import 'package:lifera/dados/exemplos.dart';
 import 'package:lifera/dados/modelos.dart';
 import 'package:lifera/modulos/intranet/inicio/foto_exemplo.dart';
 
+// C9 (2026-12-11): o menu passou a mostrar contadores ("11", "1"…); procura o texto fora do contador do menu.
+Finder _textoForaDoMenu(String t) => find.byElementPredicate(
+    (e) => e.widget is Text && (e.widget as Text).data == t && e.findAncestorWidgetOfExactType<LfQtd>() == null);
+
 void main() {
   setUp(() {
     GoogleFonts.config.allowRuntimeFetching = false;
@@ -19,7 +23,8 @@ void main() {
     expect(Acesso.estado(Modulo.galeria, Perfil.colaborador, Exemplos.construtora), EstadoAcesso.liberado);
     expect(Acesso.estado(Modulo.agenda, Perfil.colaborador, Exemplos.construtora), EstadoAcesso.liberado);
     expect(Acesso.estado(Modulo.tarefas, Perfil.colaborador, Exemplos.construtora), EstadoAcesso.liberado);
-    expect(Modulo.values.length, 31);
+    // 31 na F11; +2 no Ponto F4 e F5 (feriados, substituicoes), +1 na Intranet V2 (publicacoes) e +1 na V10 (adminIntranet), que as specs mandam criar.
+    expect(Modulo.values.length, 35);
   });
 
   test('Vou participar soma 1 nos confirmados', () {
@@ -56,7 +61,7 @@ void main() {
     await tester.pumpWidget(LiferaApp(sessao: s, inicial: '/agenda'));
     await tester.pumpAndSettle();
     // Seleciona o dia do evento de hoje (não outro dia do mês) e participa dele.
-    await tester.tap(find.text('${hojeEvt.data.day}').first);
+    await tester.tap(_textoForaDoMenu('${hojeEvt.data.day}').first);
     await tester.pumpAndSettle();
     expect(find.text(hojeEvt.titulo), findsWidgets);
     await tester.ensureVisible(find.widgetWithText(LfBotao, 'Vou participar').first);

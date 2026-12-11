@@ -413,21 +413,14 @@ class _Voto extends StatelessWidget {
         Container(
           color: LfCores.primaria,
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-          child: Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(
-                  r == null ? 'Como você está hoje, ${s.eu.primeiroNome}?' : 'Obrigado por responder!',
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.white),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  identificado ? 'O RH vê a sua resposta, para poder ajudar quando precisar.' : 'Ninguém vê o seu nome, nem o RH.',
-                  style: const TextStyle(fontSize: 13, color: LfCores.sobreCapaTexto),
-                ),
-              ]),
+          // V3: o voto não mostra o modo (anônimo ou identificado); o aviso fica só na visão da gestão.
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+              r == null ? 'Como você está hoje, ${s.eu.primeiroNome}?' : 'Obrigado por responder!',
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.white),
             ),
-            Icon(identificado ? Icons.visibility_outlined : Icons.lock_outline, color: LfCores.sobreCapaTexto),
+            const SizedBox(height: 2),
+            const Text('Leva um toque.', style: TextStyle(fontSize: 13, color: LfCores.sobreCapaTexto)),
           ]),
         ),
         Padding(
@@ -910,7 +903,7 @@ class _AnonimoAviso extends StatelessWidget {
             style: LfTexto.corpo2,
           ),
           const SizedBox(height: 10),
-          Text('Quem muda isso: Administrador, em Administração › Humorômetro.', style: LfTexto.legenda),
+          Text('Quem muda isso: o Administrador, aqui no Humorômetro (Configuração da empresa).', style: LfTexto.legenda),
         ]),
       );
 }

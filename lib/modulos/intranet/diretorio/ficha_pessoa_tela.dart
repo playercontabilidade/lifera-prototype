@@ -36,6 +36,7 @@ class FichaPessoaTela extends StatelessWidget {
     final anos = Fmt.anos(p.ingresso, Exemplos.hoje);
 
     final esquerda = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (p.id == s.eu.id) ...[const MinhaPrivacidade(), const SizedBox(height: LfMedidas.e16)],
       _Contato(p: p),
       const SizedBox(height: LfMedidas.e16),
       _NaEmpresa(p: p, gestor: gestor),
@@ -176,6 +177,11 @@ class _Contato extends StatelessWidget {
           const LfRegra(),
           LfLinhaDado(icone: Icons.call_outlined, rotulo: 'Ramal', valor: p.ramal, copiar: p.ramal),
           const LfRegra(),
+          // V10: o celular só aparece se a pessoa deixar (ou para ela, RH, Admin e o gestor dela).
+          if (p.telefone != null && context.sessao.veCelularDe(p)) ...[
+            LfLinhaDado(icone: Icons.smartphone_outlined, rotulo: 'Celular', valor: p.telefone!, copiar: p.telefone),
+            const LfRegra(),
+          ],
           LfLinhaDado(icone: Icons.place_outlined, rotulo: 'Unidade', valor: p.unidade),
           const LfRegra(),
           LfLinhaDado(icone: Icons.schedule_outlined, rotulo: 'Turno', valor: p.turno),
@@ -319,4 +325,44 @@ class _Equipe extends StatelessWidget {
           ],
         ]),
       );
+}
+
+/// V10 · "Minha privacidade" na própria Ficha: esconder aniversário e celular.
+class MinhaPrivacidade extends StatelessWidget {
+  const MinhaPrivacidade({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.sessao;
+    final pv = s.privacidadeDe(s.eu.id);
+    Widget linha(String titulo, String texto, bool valor, Key chave, ValueChanged<bool> aoMudar) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(titulo, style: LfTexto.forte),
+                Text(texto, style: LfTexto.rotulo),
+              ]),
+            ),
+            Switch(key: chave, value: valor, onChanged: aoMudar),
+          ]),
+        );
+    return LfCartao(
+      titulo: 'Minha privacidade',
+      descricao: 'Você escolhe o que aparece na sua Ficha',
+      icone: Icons.lock_outline,
+      filho: Column(children: [
+        linha('Esconder meu aniversário', 'Você não aparece em Aniversariantes nem recebe o parabéns automático.', pv.escondeAniversario,
+            const Key('privacidade-aniversario'), (v) {
+          s.alterarPrivacidade(s.eu.id, pv.copiaCom(escondeAniversario: v));
+          lfAviso(context, 'Privacidade salva');
+        }),
+        const LfRegra(),
+        linha('Esconder meu celular', 'Só você, o RH e o seu gestor veem o número.', pv.escondeCelular, const Key('privacidade-celular'), (v) {
+          s.alterarPrivacidade(s.eu.id, pv.copiaCom(escondeCelular: v));
+          lfAviso(context, 'Privacidade salva');
+        }),
+      ]),
+    );
+  }
 }

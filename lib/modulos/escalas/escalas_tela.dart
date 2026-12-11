@@ -309,74 +309,129 @@ class _LinhaEscala extends StatelessWidget {
   final bool selecionada;
   final VoidCallback aoTocar;
 
+  Widget get _caixaIcone => Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: e.ativa ? LfCores.primaria50 : LfCores.regra,
+          borderRadius: BorderRadius.circular(LfMedidas.cantoKpi),
+        ),
+        child: Icon(_iconeTipo(e.tipo), size: 20, color: e.ativa ? LfCores.primaria : LfCores.texto2),
+      );
+
+  Widget get _titulo => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(
+          e.nome,
+          style: LfTexto.forte.copyWith(color: e.ativa ? LfCores.texto : LfCores.texto2),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 5),
+        Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          LfSelo(texto: e.tipo.rotulo),
+          LfPilula(icone: Icons.timer_outlined, texto: 'Tolerância ${e.toleranciaMin} min'),
+          if (!e.ativa) const LfSelo(texto: 'Inativa'),
+        ]),
+      ]);
+
+  /// Faixa intrínseca (mainAxisSize.min). Ciclo: mesmo visual do LfSelo, sem
+  /// LayoutBuilder — senão o selo expande e estoura a Row em 375 px.
+  Widget get _faixaDias {
+    if (e.tipo.cicloUnico) {
+      final estilo = LfTexto.rotulo.copyWith(color: LfCores.texto2, fontWeight: FontWeight.w600);
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: LfCores.superficie2,
+          borderRadius: BorderRadius.circular(LfMedidas.cantoEtiqueta),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.autorenew, size: 14, color: LfCores.texto2),
+          const SizedBox(width: 4),
+          Text('1 dia sim, 1 não', style: estilo),
+        ]),
+      );
+    }
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      for (var d = 1; d <= 7; d++)
+        Padding(
+          padding: const EdgeInsets.only(left: 3),
+          child: SizedBox(
+            key: ValueKey('escala-dia-$d'),
+            width: 22,
+            height: 22,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: e.previstoDia(d) > 0 ? LfCores.primaria : LfCores.regra,
+                borderRadius: BorderRadius.circular(LfMedidas.cantoEtiqueta),
+              ),
+              child: Center(
+                child: Text(
+                  diasCurtosEscala[d - 1][0],
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: e.previstoDia(d) > 0 ? Colors.white : LfCores.texto2,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+    ]);
+  }
+
+  Widget get _pessoas => Text(
+        Fmt.plural(pessoas, 'pessoa', 'pessoas'),
+        textAlign: TextAlign.right,
+        style: LfTexto.rotulo.copyWith(color: LfCores.texto),
+      );
+
   @override
   Widget build(BuildContext context) => InkWell(
         onTap: aoTocar,
         child: Container(
           color: selecionada ? LfCores.primaria50 : null,
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          child: Row(children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: e.ativa ? LfCores.primaria50 : LfCores.regra,
-                borderRadius: BorderRadius.circular(LfMedidas.cantoKpi),
-              ),
-              child: Icon(_iconeTipo(e.tipo), size: 20, color: e.ativa ? LfCores.primaria : LfCores.texto2),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(
-                  e.nome,
-                  style: LfTexto.forte.copyWith(color: e.ativa ? LfCores.texto : LfCores.texto2),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 5),
-                Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                  LfSelo(texto: e.tipo.rotulo),
-                  LfPilula(icone: Icons.timer_outlined, texto: 'Tolerância ${e.toleranciaMin} min'),
-                  if (!e.ativa) const LfSelo(texto: 'Inativa'),
+          child: LayoutBuilder(builder: (context, c) {
+            if (c.maxWidth < 560) {
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  _caixaIcone,
+                  const SizedBox(width: 12),
+                  Expanded(child: _titulo),
                 ]),
-              ]),
-            ),
-            const SizedBox(width: 10),
-            if (!e.tipo.cicloUnico)
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                for (var d = 1; d <= 7; d++)
-                  Container(
-                    width: 22,
-                    height: 22,
-                    margin: const EdgeInsets.only(left: 3),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: e.previstoDia(d) > 0 ? LfCores.primaria : LfCores.regra,
-                      borderRadius: BorderRadius.circular(LfMedidas.cantoEtiqueta),
-                    ),
-                    child: Text(
-                      diasCurtosEscala[d - 1][0],
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: e.previstoDia(d) > 0 ? Colors.white : LfCores.texto2,
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.only(left: 49),
+                  // Expanded no texto (não Spacer): se dias+rótulo > largura, o texto
+                  // elipsa — os 22×22 não encolhem. Spacer estourava a Row em 375.
+                  child: Row(children: [
+                    _faixaDias,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        Fmt.plural(pessoas, 'pessoa', 'pessoas'),
+                        textAlign: TextAlign.right,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: LfTexto.rotulo.copyWith(color: LfCores.texto),
                       ),
                     ),
-                  ),
-              ])
-            else
-              const LfSelo(icone: Icons.autorenew, texto: '1 dia sim, 1 não'),
-            const SizedBox(width: 14),
-            SizedBox(
-              width: 76,
-              child: Text(
-                Fmt.plural(pessoas, 'pessoa', 'pessoas'),
-                textAlign: TextAlign.right,
-                style: LfTexto.rotulo.copyWith(color: LfCores.texto),
-              ),
-            ),
-          ]),
+                  ]),
+                ),
+              ]);
+            }
+            return Row(children: [
+              _caixaIcone,
+              const SizedBox(width: 12),
+              Expanded(child: _titulo),
+              const SizedBox(width: 10),
+              _faixaDias,
+              const SizedBox(width: 14),
+              SizedBox(width: 76, child: _pessoas),
+            ]);
+          }),
         ),
       );
 }

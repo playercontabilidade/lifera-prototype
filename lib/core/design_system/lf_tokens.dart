@@ -9,6 +9,9 @@ abstract final class LfCores {
   static const primaria50 = Color(0xFFEAF0FA);
   static const primaria100 = Color(0xFFD3E0F5);
 
+  /// Halo do campo com foco (`primaria2` com 15%), o `--foco` do tema do Ponto Ágil. Desde a C8.
+  static const foco = Color(0x264A72C2);
+
   static const secundaria = Color(0xFF1F9D55);
   static const secundariaTexto = Color(0xFF15803D);
   static const secundaria50 = Color(0xFFE8F5EC);

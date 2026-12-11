@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/acesso/modulo.dart';
 import '../../../core/design_system/lf.dart';
 import '../../../core/sessao/sessao.dart';
-import '../../../dados/exemplos.dart';
+import '../../../core/util/formatos.dart';
+import 'sobre_edicao.dart';
+import 'sobre_historico.dart';
 import '../../../dados/modelos.dart';
 
 BoxDecoration get _caixaSobre => BoxDecoration(
@@ -13,15 +15,47 @@ BoxDecoration get _caixaSobre => BoxDecoration(
       border: Border.all(color: LfCores.borda),
     );
 
-/// Sobre a empresa (F10): missão, valores, história, organograma e painel lateral.
-class SobreTela extends StatelessWidget {
+enum _Modo { ver, editar, previa, historico }
+
+/// Sobre a empresa (F10 e V8): a página, o modo edição na mesma rota, a prévia e o histórico.
+class SobreTela extends StatefulWidget {
   const SobreTela({super.key});
+
+  @override
+  State<SobreTela> createState() => _SobreTelaState();
+}
+
+class _SobreTelaState extends State<SobreTela> {
+  _Modo _modo = _Modo.ver;
+
+  void _ir(_Modo m) => setState(() => _modo = m);
 
   @override
   Widget build(BuildContext context) {
     final s = context.sessao;
-    final dados = Exemplos.sobre(s.empresa);
-    final editar = s.perfil == Perfil.admin || s.perfil == Perfil.rh;
+    final gestao = s.perfil == Perfil.admin || s.perfil == Perfil.rh;
+    final modo = gestao ? _modo : _Modo.ver;
+    return switch (modo) {
+      _Modo.ver => SobrePagina(dados: s.sobre(), aoEditar: gestao ? () => _ir(_Modo.editar) : null, mostrarAtualizacao: true),
+      _Modo.editar => SobreEdicao(aoSair: () => _ir(_Modo.ver), aoPrevia: () => _ir(_Modo.previa), aoHistorico: () => _ir(_Modo.historico)),
+      _Modo.previa => SobrePagina(dados: s.rascunhoSobre ?? s.sobre(), aoVoltarEditar: () => _ir(_Modo.editar)),
+      _Modo.historico => SobreHistorico(aoVoltar: () => _ir(_Modo.editar)),
+    };
+  }
+}
+
+/// A página em si. Reaproveitada pela prévia (sem "Editar página", com faixa de aviso).
+class SobrePagina extends StatelessWidget {
+  const SobrePagina({super.key, required this.dados, this.aoEditar, this.aoVoltarEditar, this.mostrarAtualizacao = false});
+
+  final DadosSobre dados;
+  final VoidCallback? aoEditar;
+  final VoidCallback? aoVoltarEditar;
+  final bool mostrarAtualizacao;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.sessao;
 
     final principal = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       LayoutBuilder(builder: (context, c) {
@@ -74,6 +108,14 @@ class SobreTela extends StatelessWidget {
       ),
       LfTituloGrupo('Organograma', topo: 22),
       const _Organograma(),
+      if (mostrarAtualizacao) ...[
+        const SizedBox(height: 14),
+        Text(
+          'Atualizado em ${Fmt.diaMes(s.ultimaAlteracaoSobre.em)} por ${s.ultimaAlteracaoSobre.por}',
+          key: const ValueKey('sobre-atualizado'),
+          style: LfTexto.legenda,
+        ),
+      ],
     ]);
 
     final lateral = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -134,6 +176,19 @@ class SobreTela extends StatelessWidget {
     ]);
 
     return LfPagina(filhos: [
+      if (aoVoltarEditar != null) ...[
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(color: LfCores.nota, borderRadius: BorderRadius.circular(LfMedidas.cantoKpi)),
+          child: Row(children: [
+            const Icon(Icons.visibility_outlined, size: 18, color: LfCores.avisoTexto),
+            const SizedBox(width: 10),
+            Expanded(child: Text('Prévia: é assim que os colaboradores vão ver. Ainda não foi publicada.', style: LfTexto.rotulo)),
+            LfBotao.contorno(rotulo: 'Voltar a editar', icone: Icons.edit_outlined, pequeno: true, aoTocar: aoVoltarEditar),
+          ]),
+        ),
+        const SizedBox(height: LfMedidas.e14),
+      ],
       LfHeroi(
         cor: LfCores.primaria,
         icone: Icons.apartment_outlined,
@@ -155,7 +210,7 @@ class SobreTela extends StatelessWidget {
               child: Text(t, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.white)),
             ),
         ]),
-        acao: editar ? LfBotao.claro(rotulo: 'Editar página', icone: Icons.edit_outlined, aoTocar: () => lfAviso(context, 'Em breve no Lifera')) : null,
+        acao: aoEditar != null ? LfBotao.claro(rotulo: 'Editar página', icone: Icons.edit_outlined, aoTocar: aoEditar) : null,
       ),
       const SizedBox(height: LfMedidas.e16),
       LfLayoutLateral(principal: principal, lateral: lateral, larguraLateral: 360),

@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/acesso/modulo.dart';
 import '../../../core/design_system/lf.dart';
 import '../../../core/sessao/sessao.dart';
-import '../../../dados/exemplos.dart';
+import '../../../core/util/formatos.dart';
 import '../../../dados/modelos.dart';
+import 'biblioteca_pecas.dart';
 
 /// Biblioteca (F10): trilha de integração, grade de conteúdos e quiz de exemplo.
 class BibliotecaTela extends StatefulWidget {
@@ -22,17 +24,19 @@ class _BibliotecaTelaState extends State<BibliotecaTela> {
   Widget build(BuildContext context) {
     final s = context.sessao;
     final gestao = s.perfil == Perfil.rh || s.perfil == Perfil.admin;
-    final todos = Exemplos.conteudos(s.empresa);
+    final todos = s.conteudosBiblioteca();
     final cats = <String>{for (final c in todos) c.categoria}.toList()..sort();
     final lista = todos.where((c) {
       if (_cat != null && c.categoria != _cat) return false;
       if (_busca.isNotEmpty && !c.titulo.toLowerCase().contains(_busca.toLowerCase())) return false;
       return true;
     }).toList();
-    final trilha = Exemplos.trilha(s.empresa);
+    final trilha = [for (final x in s.trilhaCompleta()) x.conteudo];
     final feitas = trilha.where((c) => c.progresso >= 1).length;
     final atual = trilha.firstWhere((c) => c.progresso < 1, orElse: () => trilha.last);
-    final concluiuTrilha = Exemplos.andamentoNovosColaboradores.where((a) => a.etapasFeitas >= trilha.length).length;
+    final andamento = s.andamentoTrilha();
+    final concluiuTrilha = andamento.where((a) => a.feitas >= a.total).length;
+    final selo = s.temSeloIntegracao;
 
     final grade = LfGrade(
       larguraMinima: 260,
@@ -108,7 +112,7 @@ class _BibliotecaTelaState extends State<BibliotecaTela> {
           icone: Icons.group_add_outlined,
           destaque: LfCores.aviso,
           filho: Column(children: [
-            for (final a in Exemplos.andamentoNovosColaboradores)
+            for (final a in andamento)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(children: [
@@ -117,17 +121,17 @@ class _BibliotecaTelaState extends State<BibliotecaTela> {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(4),
                       child: LinearProgressIndicator(
-                        value: a.etapasFeitas / trilha.length,
+                        value: a.total == 0 ? 0 : a.feitas / a.total,
                         minHeight: 8,
                         backgroundColor: LfCores.regra,
-                        valueColor: AlwaysStoppedAnimation(a.etapasFeitas >= trilha.length ? LfCores.secundaria : LfCores.primaria2),
+                        valueColor: AlwaysStoppedAnimation(a.feitas >= a.total ? LfCores.secundaria : (a.atrasado ? LfCores.erro : LfCores.primaria2)),
                       ),
                     ),
                   ),
                   SizedBox(
                     width: 40,
                     child: Text(
-                      '${a.etapasFeitas}/${trilha.length}',
+                      '${a.feitas}/${a.total}',
                       textAlign: TextAlign.right,
                       style: LfTexto.rotulo.copyWith(fontWeight: FontWeight.w600),
                     ),
@@ -143,16 +147,19 @@ class _BibliotecaTelaState extends State<BibliotecaTela> {
       LfCabecalhoTela(
         titulo: 'Biblioteca',
         descricao: 'Vídeos, materiais e a trilha de quem está chegando',
-        acoes: [if (gestao) LfBotao(rotulo: 'Novo conteúdo', icone: Icons.add, aoTocar: () => lfAviso(context, 'Em breve no Lifera'))],
+        acoes: [
+          LfBotao.contorno(rotulo: 'Meu progresso', icone: Icons.route_outlined, aoTocar: () => context.go('/biblioteca/progresso')),
+          if (gestao) LfBotao(rotulo: 'Novo conteúdo', icone: Icons.add, aoTocar: () => context.go('/biblioteca/novo')),
+        ],
       ),
       const SizedBox(height: LfMedidas.e14),
       LfHeroi(
         cor: LfCores.primaria,
-        icone: Icons.route_outlined,
-        etiqueta: 'Trilha de integração',
+        icone: selo ? Icons.workspace_premium_outlined : Icons.route_outlined,
+        etiqueta: selo ? 'Integração concluída' : 'Trilha de integração',
         titulo: gestao
-            ? '$concluiuTrilha de ${Exemplos.andamentoNovosColaboradores.length} novos colaboradores concluiu a trilha'
-            : 'Bem-vindo(a), ${s.eu.primeiroNome}! Faltam ${trilha.length - feitas} etapas',
+            ? '$concluiuTrilha de ${andamento.length} novos colaboradores concluiu a trilha'
+            : (selo ? 'Parabéns, ${s.eu.primeiroNome}! Trilha concluída' : 'Bem-vindo(a), ${s.eu.primeiroNome}! Faltam ${Fmt.plural(trilha.length - feitas, 'etapa', 'etapas')}'),
         texto: gestao
             ? 'São ${trilha.length} etapas, em ordem, com um quiz no fim. Abaixo, o seu progresso de exemplo; ao lado, o de cada pessoa nova.'
             : 'Assista na ordem. No fim tem um quiz rápido e você recebe o selo de integração concluída.',
@@ -175,8 +182,15 @@ class _BibliotecaTelaState extends State<BibliotecaTela> {
           ]),
         ),
         acao: gestao
-            ? LfBotao.claro(rotulo: 'Editar trilha', icone: Icons.edit_outlined, aoTocar: () => lfAviso(context, 'Em breve no Lifera'))
-            : LfBotao.claro(rotulo: 'Continuar: ${atual.titulo}', icone: Icons.play_arrow_rounded, aoTocar: () => lfAviso(context, 'Abrindo ${atual.titulo}')),
+            ? LfBotao.claro(rotulo: 'Editar trilha', icone: Icons.edit_outlined, aoTocar: () => context.go('/biblioteca/trilha'))
+            : ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 260),
+                child: LfBotao.claro(
+                  rotulo: selo ? 'Rever a trilha' : 'Continuar: ${atual.titulo}',
+                  icone: Icons.play_arrow_rounded,
+                  aoTocar: () => selo ? context.go('/biblioteca/progresso') : abrirConteudo(context, atual),
+                ),
+              ),
       ),
       const SizedBox(height: LfMedidas.e16),
       LfAbas<String?>(
@@ -223,7 +237,7 @@ class _CartaoConteudoState extends State<_CartaoConteudo> {
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
-        onTap: c.tipo == TipoConteudoBiblioteca.quiz ? () => _abrirQuiz(context) : () => lfAviso(context, 'Abrindo ${c.titulo}'),
+        onTap: () => abrirConteudo(context, c),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 140),
           clipBehavior: Clip.antiAlias,
@@ -280,7 +294,7 @@ class _CartaoConteudoState extends State<_CartaoConteudo> {
                 Row(children: [
                   Icon(tipoIcone, size: 14, color: LfCores.texto2),
                   const SizedBox(width: 4),
-                  Text('$tipoTexto · ${c.categoria}', style: LfTexto.legenda),
+                  Flexible(child: Text('$tipoTexto · ${c.categoria}', style: LfTexto.legenda, maxLines: 1, overflow: TextOverflow.ellipsis)),
                 ]),
                 const SizedBox(height: 4),
                 Text(c.titulo, style: LfTexto.forte, maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -298,76 +312,4 @@ class _CartaoConteudoState extends State<_CartaoConteudo> {
       ),
     );
   }
-}
-
-void _abrirQuiz(BuildContext context) {
-  lfAbrirModal<void>(context, titulo: 'Quiz: segurança no trabalho', soFechar: true, corpo: const SizedBox(width: 460, child: _QuizSeguranca()));
-}
-
-class _QuizSeguranca extends StatefulWidget {
-  const _QuizSeguranca();
-
-  @override
-  State<_QuizSeguranca> createState() => _QuizSegurancaState();
-}
-
-class _QuizSegurancaState extends State<_QuizSeguranca> {
-  int? _r;
-  static const _opcoes = ['Só quando o supervisor estiver olhando', 'Sempre que estiver na área da obra', 'Só em trabalho em altura'];
-  static const _certa = 1;
-
-  @override
-  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Text('Pergunta 1 de 5', style: LfTexto.rotulo),
-          const Spacer(),
-          SizedBox(
-            width: 120,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: const LinearProgressIndicator(value: 0.2, minHeight: 6, backgroundColor: LfCores.regra, valueColor: AlwaysStoppedAnimation(LfCores.primaria)),
-            ),
-          ),
-        ]),
-        const SizedBox(height: 12),
-        const Text('Quando o capacete é obrigatório?', style: LfTexto.tituloCartao),
-        const SizedBox(height: 12),
-        for (var k = 0; k < _opcoes.length; k++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: InkWell(
-              onTap: _r == null ? () => setState(() => _r = k) : null,
-              borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa),
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: _r == null
-                      ? LfCores.superficie
-                      : (k == _certa ? LfCores.secundaria50 : (k == _r ? LfCores.humorRuimFundo : LfCores.superficie)),
-                  border: Border.all(
-                    color: _r == null ? LfCores.borda : (k == _certa ? LfCores.secundaria : (k == _r ? LfCores.erro : LfCores.borda)),
-                  ),
-                  borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa),
-                ),
-                child: Row(children: [
-                  Expanded(child: Text(_opcoes[k], style: LfTexto.corpo)),
-                  if (_r != null && k == _certa) const Icon(Icons.check_circle, color: LfCores.secundaria, size: 18),
-                  if (_r != null && k == _r && k != _certa) const Icon(Icons.cancel, color: LfCores.erro, size: 18),
-                ]),
-              ),
-            ),
-          ),
-        if (_r != null) ...[
-          const SizedBox(height: 4),
-          Text(
-            _r == _certa ? 'Isso! Na área da obra o capacete é sempre obrigatório.' : 'Quase. Na área da obra o capacete é sempre obrigatório, com ou sem supervisor.',
-            style: LfTexto.corpo2,
-          ),
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerRight,
-            child: LfBotao(rotulo: 'Próxima pergunta', icone: Icons.arrow_forward, iconeDireita: true, aoTocar: () => setState(() => _r = null)),
-          ),
-        ],
-      ]);
 }

@@ -321,6 +321,33 @@ abstract final class PontoExemplos {
     ];
   }
 
+  /// 9 períodos de férias (spec F5 §5), datas relativas a [Exemplos.hoje].
+  static List<PeriodoFerias> ferias(Empresa e) {
+    final pessoas = Exemplos.pessoas(e);
+    const tabela = <(SituacaoFerias, int, int?, int, int?)>[
+      (SituacaoFerias.pedido, 1, 20, 15, null),
+      (SituacaoFerias.pedido, 3, 45, 30, null),
+      (SituacaoFerias.aVencer, 5, null, 30, 40),
+      (SituacaoFerias.aVencer, 6, null, 30, 62),
+      (SituacaoFerias.aVencer, 8, null, 20, 85),
+      (SituacaoFerias.programada, 2, 30, 15, null),
+      (SituacaoFerias.programada, 4, 60, 30, null),
+      (SituacaoFerias.emGozo, 7, -5, 30, null),
+      (SituacaoFerias.emGozo, 9, -12, 20, null),
+    ];
+    return [
+      for (final (i, (sit, idx, ini, dias, vence)) in tabela.indexed)
+        PeriodoFerias(
+          id: '${e.id}-fer-${i + 1}',
+          pessoaId: pessoas[idx % pessoas.length].id,
+          situacao: sit,
+          dias: dias,
+          inicio: ini == null ? null : _dia(ini),
+          venceEm: vence == null ? null : _dia(vence),
+        ),
+    ];
+  }
+
   static List<Substituicao> substituicoes(Empresa e) {
     final pares = e.id == 'horizonte'
         ? const [(5, 0), (6, 7), (9, 11)]
@@ -351,6 +378,8 @@ abstract final class PontoExemplos {
 
   static List<BloqueioAcesso> bloqueios(Empresa e) {
     const dias = [4, 9, 15, 19];
+    // D6 (F6): horários de exemplo para a tela parecer natural.
+    const minutos = [8 * 60 + 14, 12 * 60 + 47, 18 * 60 + 3, 7 * 60 + 52];
     const ips = [
       '203.0.113.10',
       '203.0.113.21',
@@ -363,7 +392,7 @@ abstract final class PontoExemplos {
         BloqueioAcesso(
           id: '${e.id}-blq-${n + 1}',
           pessoaId: '${e.id}-${5 + n}',
-          quando: _dia(-dias[n]),
+          quando: _dia(-dias[n]).add(Duration(minutes: minutos[n])),
           ip: ips[n],
           dispositivo: 'Linux; Android 14',
           origemUtilizada: CanalPonto.navegadorMobile,

@@ -59,6 +59,12 @@ class _ComunicacaoTelaState extends State<ComunicacaoTela> {
         descricao: 'Avisos e notícias da empresa',
         acoes: [
           if (publica)
+            LfBotao.contorno(
+              rotulo: 'Gerenciar',
+              icone: Icons.tune,
+              aoTocar: () => context.go('/comunicacao/gerir'),
+            ),
+          if (publica)
             LfBotao(
               rotulo: 'Novo comunicado',
               icone: Icons.add,

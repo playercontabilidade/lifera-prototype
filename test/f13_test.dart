@@ -2,10 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lifera/app/lifera_app.dart';
+import 'package:lifera/core/design_system/lf.dart';
 import 'package:lifera/core/acesso/modulo.dart';
 import 'package:lifera/core/sessao/sessao.dart';
 import 'package:lifera/dados/exemplos.dart';
 import 'package:lifera/dados/modelos.dart';
+
+// C9 (2026-12-11): o menu passou a mostrar contadores ("11", "1"…); procura o texto fora do contador do menu.
+Finder _textoForaDoMenu(String t) => find.byElementPredicate(
+    (e) => e.widget is Text && (e.widget as Text).data == t && e.findAncestorWidgetOfExactType<LfQtd>() == null);
 
 void main() {
   setUp(() {
@@ -23,7 +28,8 @@ void main() {
     final s = SessaoDemo(empresa: Exemplos.construtora, perfil: Perfil.admin);
     await tester.pumpWidget(LiferaApp(sessao: s, inicial: '/humorometro'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButton<String>).at(1));
+    // C8 (2026-12-11): seleção com mais de 7 opções abre popover com busca; toca na seta do LfSelecao, que serve aos dois tipos.
+    await tester.tap(find.descendant(of: find.byWidgetPredicate((w) => w is LfSelecao<String>).at(1), matching: find.byIcon(Icons.expand_more)));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bruno Siqueira').last);
     await tester.pumpAndSettle();
@@ -54,9 +60,9 @@ void main() {
     await tester.tap(find.text('Personalizado'));
     await tester.pumpAndSettle();
     expect(find.text('Escolha o período'), findsOneWidget);
-    await tester.tap(find.text('1').first);
+    await tester.tap(_textoForaDoMenu('1').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('10').first);
+    await tester.tap(_textoForaDoMenu('10').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Aplicar'));
     await tester.pumpAndSettle();
@@ -92,7 +98,9 @@ void main() {
     for (final h in Humor.values) {
       expect(find.text(h.rotulo), findsOneWidget);
     }
-    expect(find.text('O RH vê a sua resposta, para poder ajudar quando precisar.'), findsOneWidget);
+    // V3 (aprovada em 2026-12-01): o voto não mostra o modo; o aviso fica só na visão da gestão.
+    expect(find.text('O RH vê a sua resposta, para poder ajudar quando precisar.'), findsNothing);
+    expect(find.text('Leva um toque.'), findsOneWidget);
     expect(find.text('Humor positivo'), findsNothing);
   });
 
@@ -102,7 +110,9 @@ void main() {
     final s = SessaoDemo(empresa: Exemplos.redeVida, perfil: Perfil.colaborador);
     await tester.pumpWidget(LiferaApp(sessao: s, inicial: '/humorometro'));
     await tester.pumpAndSettle();
-    expect(find.text('Ninguém vê o seu nome, nem o RH.'), findsOneWidget);
+    // V3 (aprovada em 2026-12-01): o voto não mostra o modo; o aviso fica só na visão da gestão.
+    expect(find.text('Ninguém vê o seu nome, nem o RH.'), findsNothing);
+    expect(find.text('Leva um toque.'), findsOneWidget);
     expect(find.text('Muito ruim'), findsOneWidget);
   });
 }

@@ -40,7 +40,8 @@ void main() {
     expect(find.text('Locais de trabalho'), findsOneWidget);
     expect(find.text('Motivos de desligamento'), findsOneWidget);
     expect(find.text('Campos personalizados'), findsOneWidget);
-    expect(find.text('Auditoria'), findsNothing);
+    // Na F3 a aba não existia; a F6 (spec D1) a acrescenta por último.
+    expect(find.text('Auditoria'), findsOneWidget);
 
     final labels = ['Colaboradores', 'Departamentos', 'Locais de trabalho', 'Motivos de desligamento', 'Campos personalizados'];
     final xs = [for (final t in labels) tester.getTopLeft(find.text(t).first).dx];
@@ -295,7 +296,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Exige escala e local de trabalho'), findsOneWidget);
 
-    await tester.tap(find.byType(DropdownButton<String>).at(0));
+    // C8 (2026-12-11): seleção com mais de 7 opções abre popover com busca; toca na seta do LfSelecao, que serve aos dois tipos.
+    await tester.tap(find.descendant(of: find.byWidgetPredicate((w) => w is LfSelecao<String>).at(0), matching: find.byIcon(Icons.expand_more)));
     await tester.pumpAndSettle();
     await tester.tap(find.text(cargo).last);
     await tester.pumpAndSettle();
@@ -306,12 +308,12 @@ void main() {
     await tester.enterText(p2.at(2), 'ana.teste');
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(DropdownButton<String>).at(1));
+    await tester.tap(find.descendant(of: find.byWidgetPredicate((w) => w is LfSelecao<String>).at(1), matching: find.byIcon(Icons.expand_more)));
     await tester.pumpAndSettle();
     await tester.tap(find.text(local).last);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(DropdownButton<String>).at(2));
+    await tester.tap(find.descendant(of: find.byWidgetPredicate((w) => w is LfSelecao<String>).at(2), matching: find.byIcon(Icons.expand_more)));
     await tester.pumpAndSettle();
     await tester.tap(find.text(escala).last);
     await tester.pumpAndSettle();
@@ -352,6 +354,59 @@ void main() {
     await tester.tap(find.text('Finalizar'));
     await tester.pumpAndSettle();
     expect(find.textContaining('o colaborador não foi criado'), findsOneWidget);
+    expect(GoRouter.of(tester.element(find.byType(LfCasca))).state.uri.path, '/pessoas/colaboradores');
+  });
+
+  testWidgets('7 perfil e hist modificações', (tester) async {
+    final s = SessaoDemo(empresa: Exemplos.construtora, perfil: Perfil.admin);
+    final comAlt = s.pessoas.firstWhere((p) => p.ativo && s.alteracoesDe(p.id).isNotEmpty);
+    final semAlt = s.pessoas.firstWhere((p) => p.ativo && s.alteracoesDe(p.id).isEmpty);
+    final alts = s.alteracoesDe(comAlt.id);
+
+    await _abrir(tester, s, const Size(1440, 1100), rota: '/pessoas/colaboradores/${comAlt.id}');
+    expect(find.text(comAlt.nome), findsWidgets);
+    expect(find.text('Informações pessoais'), findsOneWidget);
+    expect(find.text('Informações contratuais'), findsOneWidget);
+    expect(find.text('Registro de ponto'), findsOneWidget);
+    expect(find.text('Só para a gestão'), findsOneWidget);
+    expect(find.text('Escala'), findsWidgets);
+    expect(find.text('Ações do RH'), findsOneWidget);
+    expect(find.text('Resetar senha'), findsOneWidget);
+    expect(find.text('Alterar departamento'), findsOneWidget);
+    expect(find.text('Alterar cargo'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Editar'));
+    await tester.tap(find.text('Editar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Salvar'), findsOneWidget);
+    expect(find.text('Cancelar'), findsOneWidget);
+    expect(find.byType(LfCampo), findsWidgets);
+    expect(find.byType(LfCampoData), findsWidgets);
+
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Editar'), findsOneWidget);
+
+    await tester.tap(find.text('Editar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('nada foi salvo'), findsOneWidget);
+
+    await tester.tap(find.text('Hist. modificações'));
+    await tester.pumpAndSettle();
+    expect(find.text('${alts.length}'), findsWidgets);
+    expect(find.text(alts.first.tipo), findsWidgets);
+    expect(find.text(alts.first.descricao), findsOneWidget);
+
+    GoRouter.of(tester.element(find.byType(LfCasca))).go('/pessoas/colaboradores/${semAlt.id}');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hist. modificações'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nenhuma modificação registrada'), findsOneWidget);
+
+    GoRouter.of(tester.element(find.byType(LfCasca))).go('/pessoas/colaboradores/id-inexistente');
+    await tester.pumpAndSettle();
     expect(GoRouter.of(tester.element(find.byType(LfCasca))).state.uri.path, '/pessoas/colaboradores');
   });
 

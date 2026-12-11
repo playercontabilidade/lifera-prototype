@@ -103,3 +103,14 @@ enum FusoHorario {
   const FusoHorario(this.rotulo);
   final String rotulo;
 }
+
+/// Situação de um período de férias (Fase 5).
+enum SituacaoFerias {
+  pedido('Solicitações pendentes'),
+  aVencer('Prestes a vencer (90 dias)'),
+  programada('Férias programadas'),
+  emGozo('Em gozo');
+
+  const SituacaoFerias(this.rotulo);
+  final String rotulo;
+}

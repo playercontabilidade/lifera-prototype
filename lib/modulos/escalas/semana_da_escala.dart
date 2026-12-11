@@ -111,7 +111,7 @@ class LegendaDaEscala extends StatelessWidget {
               ]),
           ]),
           const SizedBox(height: 8),
-          Text('A régua vai de 00h a 24h. As linhas finas marcam 06h, 12h e 18h.', style: LfTexto.rotulo),
+          Text('A régua vai de 00h a 24h. As linhas finas marcam de 3 em 3 horas.', style: LfTexto.rotulo),
         ]),
       );
 }
