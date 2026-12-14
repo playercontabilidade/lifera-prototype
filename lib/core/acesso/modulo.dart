@@ -108,6 +108,7 @@ enum Modulo {
       beneficios: ['Headcount e rotatividade', 'Absenteísmo vindo do Ponto', 'Engajamento da intranet']),
 
   espelho('Espelho de ponto', 'espelho', GrupoMenu.ponto, Produto.pontoAgil, _todos, Icons.schedule_outlined,
+      rota: '/espelho',
       descricao: 'Marcações do dia e do mês, com horas trabalhadas, faltas e atrasos.',
       beneficios: ['Marcações em tempo real', 'Horas trabalhadas e atrasos', 'Assinatura do espelho']),
   escalas('Escalas e jornada', 'escalas', GrupoMenu.ponto, Produto.pontoAgil, _todos, Icons.view_week_outlined,

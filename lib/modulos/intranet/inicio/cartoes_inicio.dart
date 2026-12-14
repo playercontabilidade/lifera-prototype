@@ -55,6 +55,10 @@ class SaudacaoInicio extends StatelessWidget {
   }
 }
 
+/// Decisão do Levi (2026-12-14): os números de hora (presentes, hora extra, jornada, banco de horas)
+/// saem do Início da Intranet até a validação geral. Mude para `true` para voltar.
+const _mostrarHorasNaFaixa = false;
+
 class FaixaTrabalho extends StatelessWidget {
   const FaixaTrabalho({super.key});
 
@@ -94,7 +98,10 @@ class FaixaTrabalho extends StatelessWidget {
     final gestao = s.perfil != Perfil.colaborador;
     final pend = Exemplos.pendencias(s.perfil).where((p) => s.liberado(p.modulo)).length;
     final itens = <Widget>[];
-    if (gestao) {
+    if (!_mostrarHorasNaFaixa) {
+      // sem números de hora por ora: um rótulo curto + o botão de pendências
+      itens.add(_Dado(icone: Icons.task_alt, rotulo: 'Hoje', valor: pend > 0 ? 'Aguardando você' : 'Tudo em dia'));
+    } else if (gestao) {
       final equipe = s.perfil == Perfil.gestor ? s.pessoas.where((p) => p.gestorId == s.eu.id).toList() : s.pessoas;
       final presentes = equipe.where((p) => p.situacao == SituacaoPonto.presente).length;
       itens.add(_Dado(

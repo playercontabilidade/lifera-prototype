@@ -51,6 +51,9 @@ void main() {
 
   testWidgets('(d) colaborador: confirmar a leitura zera o contador de Comunicação', (tester) async {
     final s = await abrir(tester, Perfil.colaborador);
+    // Segunda tela (2026-12-14): os módulos da Intranet só aparecem dentro do espaço dela; entra pelo item "Intranet".
+    await tester.tap(find.text('Intranet'));
+    await tester.pumpAndSettle();
     // Na Horizonte o colaborador já confirmou os comunicados do exemplo; publica um novo que pede confirmação.
     s.publicar(Comunicado(
       id: 'c-teste-c9',

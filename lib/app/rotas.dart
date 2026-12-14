@@ -42,6 +42,7 @@ import '../modulos/intranet/tarefas/modelo_editor_tela.dart';
 import '../modulos/intranet/tarefas/tarefas_tela.dart';
 import '../modulos/escalas/escala_editor_tela.dart';
 import '../modulos/escalas/escalas_tela.dart';
+import '../modulos/espelho/espelho_tela.dart';
 import '../modulos/feriados/feriados_tela.dart';
 import '../modulos/ferias/ferias_tela.dart';
 import '../modulos/substituicoes/substituicoes_tela.dart';
@@ -205,6 +206,7 @@ GoRouter criarRotas(SessaoDemo sessao, {String inicial = '/inicio'}) {
           GoRoute(path: '/feriados', pageBuilder: (c, s) => _pagina(s, const FeriadosTela())),
           GoRoute(path: '/ferias', pageBuilder: (c, s) => _pagina(s, const FeriasTela())),
           GoRoute(path: '/substituicoes', pageBuilder: (c, s) => _pagina(s, const SubstituicoesTela())),
+          GoRoute(path: '/espelho', pageBuilder: (c, s) => _pagina(s, const EspelhoTela())),
           GoRoute(
             path: '/conheca/:modulo',
             pageBuilder: (c, s) => _pagina(s, ConhecaTela(modulo: Modulo.porSlug(s.pathParameters['modulo']!)!)),

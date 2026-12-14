@@ -57,7 +57,7 @@ void main() {
       final s = SessaoDemo(empresa: horizonte, perfil: Perfil.colaborador);
       expect(redirecionar('/nao-existe', s), '/inicio');
       expect(redirecionar('/comunicacao/c1', s), isNull);
-      expect(redirecionar('/m/espelho', s), isNull);
+      expect(redirecionar('/espelho', s), isNull);
     });
     test('publicar comunicado só Admin e RH', () {
       expect(redirecionar('/comunicacao/novo', SessaoDemo(empresa: horizonte, perfil: Perfil.colaborador)), '/comunicacao');

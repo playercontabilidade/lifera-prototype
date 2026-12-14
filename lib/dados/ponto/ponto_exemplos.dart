@@ -1,12 +1,17 @@
 import '../exemplos.dart';
+import '../modelos.dart';
 import 'agenda_ponto.dart';
 import 'cadastros_ponto.dart';
 import 'enums_ponto.dart';
+import 'espelho_ponto.dart';
 import 'escalas_ponto.dart';
 import '../../core/acesso/acesso.dart';
 
 /// Cadastros fictícios do Ponto. Nomes de departamento e de local vêm de [Exemplos] e da empresa.
 abstract final class PontoExemplos {
+  /// Saldo de banco de horas (minutos) antes do período de exemplo do espelho.
+  static const saldoBancoAnterior = 320;
+
   static String idDepartamento(Empresa e, int i) => '${e.id}' '-dep-$i';
 
   static String idLocal(Empresa e, int i) => '${e.id}' '-loc-$i';
@@ -401,6 +406,240 @@ abstract final class PontoExemplos {
           userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36',
         ),
     ];
+  }
+
+  static List<VigenciaEscala> vigencias(Empresa e) {
+    final esc = escalas(e);
+    final ativas = [for (final s in esc) if (s.ativa) s];
+    final lista = <VigenciaEscala>[];
+    for (final p in Exemplos.pessoas(e)) {
+      if (!p.controlePonto || p.escalaId == null) continue;
+      final atual = p.escalaId!;
+      final inicioAtual = _dia(-11);
+      lista.add(VigenciaEscala(pessoaId: p.id, escalaId: atual, inicio: inicioAtual));
+      if (ativas.length < 2) continue;
+      final outra = ativas.firstWhere((s) => s.id != atual, orElse: () => ativas.first);
+      if (outra.id == atual) continue;
+      final ingresso = DateTime(p.ingresso.year, p.ingresso.month, p.ingresso.day);
+      lista.add(VigenciaEscala(
+        pessoaId: p.id,
+        escalaId: outra.id,
+        inicio: ingresso,
+        fim: _dia(-12),
+      ));
+    }
+    return lista;
+  }
+
+  /// Hash estável de 64 hex a partir de [quando] e [nsr].
+  static String _hashMarcacao(DateTime quando, int nsr) {
+    final semente = '${quando.millisecondsSinceEpoch}|$nsr';
+    var h1 = 0x811c9dc5;
+    var h2 = 0x01000193;
+    for (final c in semente.codeUnits) {
+      h1 = (h1 ^ c) * 0x01000193 & 0xffffffff;
+      h2 = (h2 ^ (c * 31)) * 0x1000193 & 0xffffffff;
+    }
+    final buf = StringBuffer();
+    var a = h1;
+    var b = h2;
+    while (buf.length < 64) {
+      a = (a * 1664525 + 1013904223) & 0xffffffff;
+      b = (b * 22695477 + 1) & 0xffffffff;
+      buf.write((a ^ b).toRadixString(16).padLeft(8, '0'));
+    }
+    return buf.toString().substring(0, 64);
+  }
+
+  static bool _diaUtilExemplo(Empresa e, Pessoa p, DateTime dia, List<Escala> esc, List<VigenciaEscala> vig) {
+    final r = calcularEspelho(
+      pessoa: p,
+      inicio: dia,
+      fim: dia,
+      hoje: Exemplos.hoje,
+      escalas: esc,
+      vigencias: vig,
+      feriados: feriados(e),
+      marcacoes: const [],
+    );
+    return r.dias.first.tipo == TipoDiaEspelho.util;
+  }
+
+  static bool _diaFolgaExemplo(Empresa e, Pessoa p, DateTime dia, List<Escala> esc, List<VigenciaEscala> vig) {
+    final r = calcularEspelho(
+      pessoa: p,
+      inicio: dia,
+      fim: dia,
+      hoje: Exemplos.hoje,
+      escalas: esc,
+      vigencias: vig,
+      feriados: feriados(e),
+      marcacoes: const [],
+    );
+    return r.dias.first.tipo == TipoDiaEspelho.folga;
+  }
+
+  static DateTime? _utilMaisProximo(Empresa e, Pessoa p, int alvo, List<Escala> esc, List<VigenciaEscala> vig) {
+    for (var dist = 0; dist <= 14; dist++) {
+      for (final sinal in dist == 0 ? const [0] : const [-1, 1]) {
+        final delta = alvo + sinal * dist;
+        if (delta > 0) continue;
+        final d = _dia(delta);
+        if (_diaUtilExemplo(e, p, d, esc, vig)) return d;
+      }
+    }
+    return null;
+  }
+
+  static DateTime? _primeiraFolgaDepois(Empresa e, Pessoa p, int aPartir, List<Escala> esc, List<VigenciaEscala> vig) {
+    for (var delta = aPartir; delta <= 0; delta++) {
+      final d = _dia(delta);
+      if (_diaFolgaExemplo(e, p, d, esc, vig)) return d;
+    }
+    return null;
+  }
+
+  static List<Marcacao> marcacoes(Empresa e) {
+    final esc = escalas(e);
+    final vig = vigencias(e);
+    final fer = feriados(e);
+    final lista = <Marcacao>[];
+    var nsr = 18421;
+    final pessoas = [
+      for (final (i, p) in Exemplos.pessoas(e).indexed)
+        if (p.controlePonto) (i, p),
+    ];
+
+    for (final (i, p) in pessoas) {
+      final aus7 = _utilMaisProximo(e, p, -7, esc, vig);
+      final aus25 = _utilMaisProximo(e, p, -25, esc, vig);
+      final ajustado = _utilMaisProximo(e, p, -2, esc, vig);
+      final atraso = _utilMaisProximo(e, p, -16, esc, vig);
+      final invent = _utilMaisProximo(e, p, -8, esc, vig);
+      final folgaExtra = _primeiraFolgaDepois(e, p, -24, esc, vig);
+
+      for (var delta = -60; delta <= 0; delta++) {
+        final dia = _dia(delta);
+        final r = calcularEspelho(
+          pessoa: p,
+          inicio: dia,
+          fim: dia,
+          hoje: Exemplos.hoje,
+          escalas: esc,
+          vigencias: vig,
+          feriados: fer,
+          marcacoes: const [],
+        );
+        final tipo = r.dias.first.tipo;
+        final jornadas = r.dias.first.jornadas;
+        if (tipo == TipoDiaEspelho.feriado) continue;
+
+        if (delta == 0 && tipo == TipoDiaEspelho.util && jornadas.isNotEmpty) {
+          final ent = jornadas.first.entrada;
+          lista.add(_mk(e, p, dia, ent, nsr++, humor: Humor.values[i % Humor.values.length]));
+          continue;
+        }
+
+        if (folgaExtra != null && dia == folgaExtra) {
+          for (final m in const [480, 720, 780, 910]) {
+            lista.add(_mk(e, p, dia, m, nsr++));
+          }
+          continue;
+        }
+
+        if (tipo != TipoDiaEspelho.util || jornadas.isEmpty) continue;
+        if (dia == aus7 || dia == aus25) continue;
+
+        if (dia == invent) {
+          final j0 = jornadas[0];
+          final j1 = jornadas.length > 1 ? jornadas[1] : jornadas[0];
+          lista.add(_mk(e, p, dia, j0.entrada - (i % 5), nsr++, humor: Humor.bom));
+          lista.add(_mk(e, p, dia, j0.saida, nsr++));
+          lista.add(_mk(e, p, dia, j1.entrada, nsr++));
+          lista.add(_mk(e, p, dia, 22 * 60 + 30, nsr++, justificativa: 'FECHAMENTO DE INVENTÁRIO'));
+          continue;
+        }
+
+        if (dia == atraso) {
+          final j0 = jornadas[0];
+          final j1 = jornadas.length > 1 ? jornadas[1] : jornadas[0];
+          lista.add(_mk(e, p, dia, j0.entrada + 41, nsr++, humor: Humor.neutro));
+          lista.add(_mk(e, p, dia, j0.saida, nsr++));
+          lista.add(_mk(e, p, dia, j1.entrada, nsr++));
+          lista.add(_mk(e, p, dia, j1.saida, nsr++));
+          continue;
+        }
+
+        if (dia == ajustado) {
+          final j0 = jornadas[0];
+          final j1 = jornadas.length > 1 ? jornadas[1] : jornadas[0];
+          lista.add(_mk(e, p, dia, j0.entrada, nsr++, humor: Humor.otimo));
+          lista.add(_mk(e, p, dia, j0.saida, nsr++));
+          lista.add(_mk(
+            e,
+            p,
+            dia,
+            j1.entrada,
+            nsr++,
+            ajustada: true,
+            justificativa: 'ESQUECEU DE REGISTRAR O PONTO',
+          ));
+          continue;
+        }
+
+        // Dia útil comum: 4 marcações com variação determinística.
+        final j0 = jornadas[0];
+        final j1 = jornadas.length > 1 ? jornadas[1] : jornadas[0];
+        final varPessoa = i * 3 + delta.abs();
+        final ent = j0.entrada - (varPessoa % 9); // −8..0
+        final volta = j1.entrada + (varPessoa % 4); // 0..3
+        final sai = j1.saida - 2 + (varPessoa % 52); // −2..+49
+        lista.add(_mk(e, p, dia, ent, nsr++, humor: Humor.values[(i + delta.abs()) % Humor.values.length]));
+        lista.add(_mk(e, p, dia, j0.saida, nsr++));
+        lista.add(_mk(e, p, dia, volta, nsr++));
+        lista.add(_mk(e, p, dia, sai, nsr++));
+      }
+    }
+
+    lista.sort((a, b) => a.quando.compareTo(b.quando));
+    // Renumerar NSR em ordem de data/hora a partir de 18421.
+    return [
+      for (var i = 0; i < lista.length; i++)
+        Marcacao(
+          id: lista[i].id,
+          pessoaId: lista[i].pessoaId,
+          quando: lista[i].quando,
+          nsr: 18421 + i,
+          hash: _hashMarcacao(lista[i].quando, 18421 + i),
+          humor: lista[i].humor,
+          ajustada: lista[i].ajustada,
+          justificativa: lista[i].justificativa,
+          canal: lista[i].canal,
+        ),
+    ];
+  }
+
+  static Marcacao _mk(
+    Empresa e,
+    Pessoa p,
+    DateTime dia,
+    int minutos,
+    int nsr, {
+    Humor? humor,
+    bool ajustada = false,
+    String justificativa = '',
+  }) {
+    final quando = DateTime(dia.year, dia.month, dia.day, minutos ~/ 60, minutos % 60, nsr % 60);
+    return Marcacao(
+      id: '${e.id}-m-$nsr',
+      pessoaId: p.id,
+      quando: quando,
+      nsr: nsr,
+      hash: _hashMarcacao(quando, nsr),
+      humor: humor,
+      ajustada: ajustada,
+      justificativa: justificativa,
+    );
   }
 
   static List<AlteracaoCadastro> alteracoes(Empresa e) {
