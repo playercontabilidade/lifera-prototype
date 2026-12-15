@@ -51,8 +51,10 @@ void main() {
 
   testWidgets('(d) colaborador: confirmar a leitura zera o contador de Comunicação', (tester) async {
     final s = await abrir(tester, Perfil.colaborador);
-    // Segunda tela (2026-12-14): os módulos da Intranet só aparecem dentro do espaço dela; entra pelo item "Intranet".
+    // R0b2: módulos da Intranet no modal; menu vem recolhido.
     await tester.tap(find.text('Intranet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(Dialog), matching: find.byTooltip('Abrir menu')));
     await tester.pumpAndSettle();
     // Na Horizonte o colaborador já confirmou os comunicados do exemplo; publica um novo que pede confirmação.
     s.publicar(Comunicado(
@@ -67,14 +69,16 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(s.pendenciasDoMenu(Modulo.comunicacao), 1);
-    final itemAntes = find.ancestor(of: find.text(Modulo.comunicacao.rotuloMenu), matching: find.byType(Row)).first;
+    // Menu do modal usa o rótulo curto "Comunicação" (não o rotuloMenu longo do módulo).
+    final rotuloCom = find.descendant(of: find.byType(Dialog), matching: find.text('Comunicação'));
+    final itemAntes = find.ancestor(of: rotuloCom, matching: find.byType(Row)).first;
     expect(find.descendant(of: itemAntes, matching: find.text('1')), findsOneWidget);
     for (final c in s.comunicados.where((c) => c.exigeConfirmacao && !s.confirmou(c)).toList()) {
       s.confirmarLeitura(c.id);
     }
     await tester.pumpAndSettle();
     expect(s.pendenciasDoMenu(Modulo.comunicacao), 0);
-    final item = find.ancestor(of: find.text(Modulo.comunicacao.rotuloMenu), matching: find.byType(Row)).first;
+    final item = find.ancestor(of: rotuloCom, matching: find.byType(Row)).first;
     expect(find.descendant(of: item, matching: find.byType(LfQtd)), findsNothing);
   });
 

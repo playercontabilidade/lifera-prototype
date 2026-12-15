@@ -81,7 +81,7 @@ void main() {
 
   testWidgets('(c) gestor só publica para a equipe; colaborador não vê Publicações', (tester) async {
     expect(redirecionar('/publicacoes', _sessao(Perfil.colaborador)), '/inicio');
-    expect(redirecionar('/publicacoes', _sessao(Perfil.gestor)), isNull);
+    expect(redirecionar('/publicacoes', _sessao(Perfil.gestor)), '/intranet/publicacoes');
     final s = _sessao(Perfil.gestor);
     await _abrir(tester, s, '/publicacoes/nova');
     expect(find.text('Minha equipe · ${s.eu.departamento}'), findsOneWidget);

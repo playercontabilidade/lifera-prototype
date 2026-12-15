@@ -51,17 +51,17 @@ void main() {
     });
     test('/conheca de módulo liberado → tela do módulo', () {
       final s = SessaoDemo(empresa: horizonte, perfil: Perfil.admin);
-      expect(redirecionar('/conheca/comunicacao', s), '/comunicacao');
+      expect(redirecionar('/conheca/comunicacao', s), '/intranet/comunicacao');
     });
     test('rota desconhecida → /inicio; rota liberada → fica', () {
       final s = SessaoDemo(empresa: horizonte, perfil: Perfil.colaborador);
       expect(redirecionar('/nao-existe', s), '/inicio');
-      expect(redirecionar('/comunicacao/c1', s), isNull);
+      expect(redirecionar('/comunicacao/c1', s), '/intranet/comunicacao/c1');
       expect(redirecionar('/espelho', s), isNull);
     });
     test('publicar comunicado só Admin e RH', () {
-      expect(redirecionar('/comunicacao/novo', SessaoDemo(empresa: horizonte, perfil: Perfil.colaborador)), '/comunicacao');
-      expect(redirecionar('/comunicacao/novo', SessaoDemo(empresa: horizonte, perfil: Perfil.rh)), isNull);
+      expect(redirecionar('/comunicacao/novo', SessaoDemo(empresa: horizonte, perfil: Perfil.colaborador)), '/intranet/comunicacao');
+      expect(redirecionar('/comunicacao/novo', SessaoDemo(empresa: horizonte, perfil: Perfil.rh)), '/intranet/comunicacao/novo');
     });
   });
 

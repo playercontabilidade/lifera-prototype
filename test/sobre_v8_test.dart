@@ -1,19 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:lifera/app/lifera_app.dart';
 import 'package:lifera/core/acesso/modulo.dart';
 import 'package:lifera/core/sessao/sessao.dart';
 import 'package:lifera/core/util/formatos.dart';
 import 'package:lifera/dados/exemplos.dart';
 
+import 'intranet_abrir.dart';
+
 SessaoDemo _sessao(Perfil p) => SessaoDemo(empresa: Exemplos.construtora, perfil: p);
 
 Future<void> _abrir(WidgetTester tester, SessaoDemo s, {Size tamanho = const Size(1440, 3200)}) async {
-  await tester.binding.setSurfaceSize(tamanho);
-  addTearDown(() => tester.binding.setSurfaceSize(null));
-  await tester.pumpWidget(LiferaApp(sessao: s, inicial: '/sobre'));
-  await tester.pumpAndSettle();
+  await abrirIntranetEm(tester, sessao: s, caminho: '/sobre', tela: tamanho);
 }
 
 void main() {

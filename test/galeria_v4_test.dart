@@ -83,7 +83,7 @@ void main() {
     expect(find.textContaining('Revisar'), findsNothing);
     expect(find.text('Enviar fotos'), findsWidgets);
     expect(find.text('Minhas fotos'), findsOneWidget);
-    expect(redirecionar('/galeria/novo', s), '/galeria');
+    expect(redirecionar('/galeria/novo', s), '/intranet/galeria');
   });
 
   test('(e) marcar pessoa mostra o nome na foto em tela cheia', () {

@@ -116,7 +116,7 @@ void main() {
 
   test('(e) /sobre e /biblioteca liberados para colaborador Horizonte', () {
     final s = SessaoDemo(empresa: Exemplos.construtora, perfil: Perfil.colaborador);
-    expect(redirecionar('/sobre', s), isNull);
-    expect(redirecionar('/biblioteca', s), isNull);
+    expect(redirecionar('/sobre', s), '/intranet/sobre');
+    expect(redirecionar('/biblioteca', s), '/intranet/biblioteca');
   });
 }

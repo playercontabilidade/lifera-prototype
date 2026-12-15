@@ -154,8 +154,8 @@ void main() {
   testWidgets('(d) só Admin e RH entram na área', (tester) async {
     expect(redirecionar('/admin/intranet', _sessao(Perfil.colaborador)), '/inicio');
     expect(redirecionar('/admin/intranet', _sessao(Perfil.gestor)), '/inicio');
-    expect(redirecionar('/admin/intranet', _sessao(Perfil.rh)), isNull);
-    expect(redirecionar('/admin/intranet', _sessao(Perfil.admin)), isNull);
+    expect(redirecionar('/admin/intranet', _sessao(Perfil.rh)), '/intranet/admin/intranet');
+    expect(redirecionar('/admin/intranet', _sessao(Perfil.admin)), '/intranet/admin/intranet');
     // Sem Intranet contratada: Admin vê o cadeado, RH nem vê.
     expect(redirecionar('/admin/intranet', _sessao(Perfil.admin, e: Exemplos.redeVida)), '/conheca/admin-intranet');
     expect(redirecionar('/admin/intranet', _sessao(Perfil.rh, e: Exemplos.redeVida)), '/inicio');

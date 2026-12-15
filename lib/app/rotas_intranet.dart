@@ -5,7 +5,6 @@ import '../core/acesso/acesso.dart';
 import '../core/acesso/modulo.dart';
 import '../core/sessao/sessao.dart';
 import '../modulos/admin/admin_intranet_tela.dart';
-import '../modulos/em_construcao_tela.dart';
 import '../modulos/intranet/aniversariantes/aniversariantes_tela.dart';
 import '../modulos/intranet/comunicacao/comunicacao_tela.dart';
 import '../modulos/intranet/comunicacao/comunicado_tela.dart';
@@ -96,15 +95,7 @@ String caminhoInternoDaIntranet(String caminhoExterno) {
 Page<void> paginaIntranet(GoRouterState state, Widget tela) =>
     NoTransitionPage<void>(key: state.pageKey, child: tela);
 
-/// R0b1: só Início, Comunicação e Galeria têm tela; o resto é "Em construção".
-bool _prontoNaR0b1(Modulo? m) => m == null || m == Modulo.comunicacao || m == Modulo.galeria;
-
-Widget _telaOuConstrucao(Modulo? m, Widget tela) {
-  if (_prontoNaR0b1(m)) return tela;
-  return EmConstrucaoTela(modulo: m!);
-}
-
-/// Tabela única das rotas da Intranet (R0b1 / R0b2). Usada pelo GoRouter interno do modal.
+/// Tabela única das rotas da Intranet. Usada pelo GoRouter interno do modal (R0b2).
 List<RouteBase> rotasDosCamposIntranet() {
   return [
     GoRoute(
@@ -134,27 +125,27 @@ List<RouteBase> rotasDosCamposIntranet() {
     ),
     GoRoute(
       path: '/publicacoes',
-      pageBuilder: (c, s) => paginaIntranet(s, _telaOuConstrucao(Modulo.publicacoes, const PublicacoesTela())),
+      pageBuilder: (c, s) => paginaIntranet(s, const PublicacoesTela()),
       routes: [
-        GoRoute(path: 'nova', pageBuilder: (c, s) => paginaIntranet(s, _telaOuConstrucao(Modulo.publicacoes, const PublicacaoEditorTela()))),
-        GoRoute(path: ':id', pageBuilder: (c, s) => paginaIntranet(s, _telaOuConstrucao(Modulo.publicacoes, PublicacaoEditorTela(id: s.pathParameters['id'])))),
+        GoRoute(path: 'nova', pageBuilder: (c, s) => paginaIntranet(s, const PublicacaoEditorTela())),
+        GoRoute(path: ':id', pageBuilder: (c, s) => paginaIntranet(s, PublicacaoEditorTela(id: s.pathParameters['id']))),
       ],
     ),
-    GoRoute(path: '/aniversariantes', pageBuilder: (c, s) => paginaIntranet(s, _telaOuConstrucao(Modulo.aniversariantes, const AniversariantesTela()))),
+    GoRoute(path: '/aniversariantes', pageBuilder: (c, s) => paginaIntranet(s, const AniversariantesTela())),
     GoRoute(
       path: '/diretorio',
-      pageBuilder: (c, s) => paginaIntranet(s, _telaOuConstrucao(Modulo.diretorio, const DiretorioTela())),
-      routes: [GoRoute(path: ':id', pageBuilder: (c, s) => paginaIntranet(s, _telaOuConstrucao(Modulo.diretorio, FichaPessoaTela(id: s.pathParameters['id']!))))],
+      pageBuilder: (c, s) => paginaIntranet(s, const DiretorioTela()),
+      routes: [GoRoute(path: ':id', pageBuilder: (c, s) => paginaIntranet(s, FichaPessoaTela(id: s.pathParameters['id']!)))],
     ),
-    GoRoute(path: '/sobre', pageBuilder: (c, s) => paginaIntranet(s, _telaOuConstrucao(Modulo.sobre, const SobreTela()))),
+    GoRoute(path: '/sobre', pageBuilder: (c, s) => paginaIntranet(s, const SobreTela())),
     GoRoute(
       path: '/biblioteca',
-      pageBuilder: (c, s) => paginaIntranet(s, _telaOuConstrucao(Modulo.biblioteca, const BibliotecaTela())),
+      pageBuilder: (c, s) => paginaIntranet(s, const BibliotecaTela()),
       routes: [
-        GoRoute(path: 'progresso', pageBuilder: (c, s) => paginaIntranet(s, _telaOuConstrucao(Modulo.biblioteca, const MeuProgressoTela()))),
-        GoRoute(path: 'novo', pageBuilder: (c, s) => paginaIntranet(s, _telaOuConstrucao(Modulo.biblioteca, const ConteudoEditorTela()))),
-        GoRoute(path: 'trilha', pageBuilder: (c, s) => paginaIntranet(s, _telaOuConstrucao(Modulo.biblioteca, const TrilhaEditorTela()))),
-        GoRoute(path: 'quiz/:id', pageBuilder: (c, s) => paginaIntranet(s, _telaOuConstrucao(Modulo.biblioteca, QuizTela(id: s.pathParameters['id']!)))),
+        GoRoute(path: 'progresso', pageBuilder: (c, s) => paginaIntranet(s, const MeuProgressoTela())),
+        GoRoute(path: 'novo', pageBuilder: (c, s) => paginaIntranet(s, const ConteudoEditorTela())),
+        GoRoute(path: 'trilha', pageBuilder: (c, s) => paginaIntranet(s, const TrilhaEditorTela())),
+        GoRoute(path: 'quiz/:id', pageBuilder: (c, s) => paginaIntranet(s, QuizTela(id: s.pathParameters['id']!))),
       ],
     ),
     GoRoute(
@@ -168,22 +159,19 @@ List<RouteBase> rotasDosCamposIntranet() {
     ),
     GoRoute(
       path: '/agenda',
-      pageBuilder: (c, s) => paginaIntranet(s, _telaOuConstrucao(Modulo.agenda, const AgendaTela())),
+      pageBuilder: (c, s) => paginaIntranet(s, const AgendaTela()),
       routes: [
-        GoRoute(path: 'novo', pageBuilder: (c, s) => paginaIntranet(s, _telaOuConstrucao(Modulo.agenda, const EventoEditorTela()))),
-        GoRoute(path: 'salas', pageBuilder: (c, s) => paginaIntranet(s, _telaOuConstrucao(Modulo.agenda, const SalasAdminTela()))),
-        GoRoute(path: ':id', pageBuilder: (c, s) => paginaIntranet(s, _telaOuConstrucao(Modulo.agenda, EventoPainelTela(id: s.pathParameters['id']!)))),
+        GoRoute(path: 'novo', pageBuilder: (c, s) => paginaIntranet(s, const EventoEditorTela())),
+        GoRoute(path: 'salas', pageBuilder: (c, s) => paginaIntranet(s, const SalasAdminTela())),
+        GoRoute(path: ':id', pageBuilder: (c, s) => paginaIntranet(s, EventoPainelTela(id: s.pathParameters['id']!))),
       ],
     ),
     GoRoute(
       path: '/admin/intranet',
       pageBuilder: (c, s) => paginaIntranet(
         s,
-        _telaOuConstrucao(
-          Modulo.adminIntranet,
-          AdminIntranetTela(
-            abaInicial: AbaAdminIntranet.values.where((a) => a.name == s.uri.queryParameters['aba']).firstOrNull ?? AbaAdminIntranet.atalhos,
-          ),
+        AdminIntranetTela(
+          abaInicial: AbaAdminIntranet.values.where((a) => a.name == s.uri.queryParameters['aba']).firstOrNull ?? AbaAdminIntranet.atalhos,
         ),
       ),
     ),

@@ -30,14 +30,15 @@ void main() {
 
   test('rotas da intranet ficam abertas para o colaborador; Conheça e Administração não', () {
     final s = SessaoDemo(empresa: Exemplos.construtora, perfil: Perfil.colaborador);
-    expect(redirecionar('/diretorio', s), isNull);
-    expect(redirecionar('/diretorio/horizonte-3', s), isNull);
-    expect(redirecionar('/aniversariantes', s), isNull);
+    // R0b2: campos da Intranet redirecionam para o modal `/intranet/...`.
+    expect(redirecionar('/diretorio', s), '/intranet/diretorio');
+    expect(redirecionar('/diretorio/horizonte-3', s), '/intranet/diretorio/horizonte-3');
+    expect(redirecionar('/aniversariantes', s), '/intranet/aniversariantes');
     expect(redirecionar('/humorometro', s), isNull);
-    expect(redirecionar('/sobre', s), isNull);
-    expect(redirecionar('/biblioteca', s), isNull);
-    expect(redirecionar('/galeria', s), isNull);
-    expect(redirecionar('/agenda', s), isNull);
+    expect(redirecionar('/sobre', s), '/intranet/sobre');
+    expect(redirecionar('/biblioteca', s), '/intranet/biblioteca');
+    expect(redirecionar('/galeria', s), '/intranet/galeria');
+    expect(redirecionar('/agenda', s), '/intranet/agenda');
     expect(redirecionar('/tarefas', s), isNull);
     expect(redirecionar('/admin/usuarios', s), '/inicio');
     expect(redirecionar('/conheca/vagas', s), '/inicio');

@@ -93,8 +93,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Cadastro de salas'), findsNothing);
     expect(find.text('Novo evento'), findsNothing);
-    expect(redirecionar('/agenda/salas', s), '/agenda');
-    expect(redirecionar('/agenda/novo', s), '/agenda');
+    expect(redirecionar('/agenda/salas', s), '/intranet/agenda');
+    expect(redirecionar('/agenda/novo', s), '/intranet/agenda');
   });
 
   testWidgets('RH vê Cadastro de salas e Novo evento', (tester) async {

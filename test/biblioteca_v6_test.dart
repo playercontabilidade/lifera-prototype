@@ -189,9 +189,9 @@ void main() {
     expect(find.text('Novo conteúdo'), findsNothing);
     expect(find.text('Editar trilha'), findsNothing);
     expect(find.text('Novos colaboradores'), findsNothing);
-    expect(redirecionar('/biblioteca/novo', s), '/biblioteca');
-    expect(redirecionar('/biblioteca/trilha', s), '/biblioteca');
+    expect(redirecionar('/biblioteca/novo', s), '/intranet/biblioteca');
+    expect(redirecionar('/biblioteca/trilha', s), '/intranet/biblioteca');
     s.trocarPerfil(Perfil.rh);
-    expect(redirecionar('/biblioteca/novo', s), isNull);
+    expect(redirecionar('/biblioteca/novo', s), '/intranet/biblioteca/novo');
   });
 }

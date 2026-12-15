@@ -42,9 +42,12 @@ String? redirecionar(String caminho, SessaoDemo s) {
   // R0c: sem Intranet, /inicio continua existindo e só redireciona.
   if (caminho == '/inicio' && !temIntranetLiberada(s)) return destinoSemIntranet(s);
 
-  // R0b1: rotas antigas da Intranet passam a abrir o modal em `/intranet/...`.
+  // R0b2: rotas antigas da Intranet → `/intranet/...`, com a mesma guarda de acesso.
   final naIntranet = caminhoNaIntranet(caminho);
-  if (naIntranet != null) return naIntranet;
+  if (naIntranet != null) {
+    final g = _guardaIntranet(caminho, s, prefixoExterno: true);
+    return g ?? naIntranet;
+  }
 
   if (caminho == '/intranet' || caminho.startsWith('/intranet/')) {
     if (!temIntranetLiberada(s)) return destinoSemIntranet(s);
@@ -57,9 +60,7 @@ String? redirecionar(String caminho, SessaoDemo s) {
     if (m == null) return '/inicio';
     return switch (s.estado(m)) {
       EstadoAcesso.bloqueado => null,
-      EstadoAcesso.liberado => m.caminho.startsWith('/') && caminhoNaIntranet(m.caminho) != null
-          ? caminhoNaIntranet(m.caminho)
-          : m.caminho,
+      EstadoAcesso.liberado => caminhoNaIntranet(m.caminho) ?? m.caminho,
       EstadoAcesso.oculto => '/inicio',
     };
   }
@@ -92,10 +93,10 @@ String? _guardaIntranet(String caminho, SessaoDemo s, {required bool prefixoExte
     }
     return null;
   }
-  if (m == null) return ext('/inicio');
+  if (m == null) return '/inicio';
   switch (s.estado(m)) {
     case EstadoAcesso.oculto:
-      return ext('/inicio');
+      return '/inicio';
     case EstadoAcesso.bloqueado:
       return '/conheca/${m.slug}';
     case EstadoAcesso.liberado:

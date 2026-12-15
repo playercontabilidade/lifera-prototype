@@ -109,7 +109,7 @@ void main() {
     expect(router.state.uri.path, '/inicio');
   });
 
-  testWidgets('(e) só Início, Comunicação e Galeria têm tela; deep link abre no campo', (tester) async {
+  testWidgets('(e) deep link abre no campo; Publicações (R0b2) tem tela real', (tester) async {
     // Admin vê Publicações (gestão); colaborador não.
     await abrir(tester, inicial: '/intranet/galeria', perfil: Perfil.admin);
     expect(find.byType(IntranetModal), findsOneWidget);
@@ -124,7 +124,7 @@ void main() {
 
     await tester.tap(find.descendant(of: find.byType(IntranetModal), matching: find.text('Publicações')));
     await tester.pumpAndSettle();
-    expect(find.text('Em construção no Lifera'), findsOneWidget);
+    expect(find.text('Em construção no Lifera'), findsNothing);
   });
 
   test('(f) rota antiga /comunicacao redireciona para /intranet/comunicacao', () {

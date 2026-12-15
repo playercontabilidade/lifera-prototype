@@ -27,10 +27,6 @@ List<(Modulo, EstadoAcesso)> _itens(SessaoDemo s, GrupoMenu g) => [
         if (m.grupo == g && s.estado(m) != EstadoAcesso.oculto) (m, s.estado(m)),
     ];
 
-/// Segunda tela (2026-12-14): a Intranet tem espaço próprio, com menu próprio.
-/// Vale quando o módulo aberto é do grupo Intranet.
-bool noEspacoIntranet(Modulo? ativo) => ativo?.grupo == GrupoMenu.intranet;
-
 /// Algum módulo da Intranet está liberado para esta pessoa (R0c).
 bool temIntranetLiberada(SessaoDemo s) =>
     Modulo.values.any((m) => m.produto == Produto.intranet && s.liberado(m));
@@ -53,12 +49,6 @@ String destinoSemIntranet(SessaoDemo s) {
     }
   }
   return '/espelho';
-}
-
-/// Para onde o item "Intranet" do menu leva: o primeiro módulo da Intranet que a pessoa vê.
-(Modulo, EstadoAcesso)? entradaIntranet(SessaoDemo s) {
-  final itens = _itens(s, GrupoMenu.intranet);
-  return itens.isEmpty ? null : itens.first;
 }
 
 /// Pendências da Intranet somadas, para o contador do item "Intranet" (C9).
@@ -538,7 +528,7 @@ class _MenuLateral extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final grupos = itensDoMenu(context.sessao);
-    final noEspaco = noEspacoIntranet(ativo);
+    // R0b2: Intranet sai do menu geral (entra pelo botão do topo / modal).
     return Container(
       width: recolhido ? LfMedidas.menuRecolhido : LfMedidas.menuLargura,
       decoration: const BoxDecoration(
@@ -548,33 +538,15 @@ class _MenuLateral extends StatelessWidget {
       child: ListView(
         padding: EdgeInsets.fromLTRB(recolhido ? 10 : 12, 12, recolhido ? 10 : 12, 16),
         children: [
-            LfItemRecolherMenu(recolhido: recolhido, aoTocar: aoAlternarMenu),
-            const Padding(padding: EdgeInsets.only(top: 6), child: LfRegra()),
-            if (noEspaco) ...[
-                // Segunda tela (2026-12-14): dentro da Intranet o menu mostra só os módulos dela.
-                _ItemMenu.espaco(
-                  rotuloMenu: 'Voltar ao Lifera',
-                  icone: Icons.arrow_back,
-                  estado: EstadoAcesso.liberado,
-                  recolhido: recolhido,
-                  aoTocar: () => context.go('/inicio'),
-                ),
-                for (final (grupo, itens) in grupos)
-                  if (grupo == GrupoMenu.intranet) ...[
-                    _tituloGrupo(grupo.rotulo, recolhido),
-                    for (final (m, e) in itens) _ItemMenu(modulo: m, estado: e, ativo: m == ativo, recolhido: recolhido),
-                  ],
-              ]
-            // Fora dela o menu não tem a Intranet: a entrada é o botão "Intranet" do topo (pedido do Levi, 2026-12-14).
-            else ...[
-                for (final (grupo, itens) in grupos)
-                  if (grupo != GrupoMenu.intranet) ...[
-                    _tituloGrupo(grupo.rotulo, recolhido),
-                    for (final (m, e) in itens)
-                      if (m != Modulo.inicio || mostraInicioNoMenu(context.sessao))
-                        _ItemMenu(modulo: m, estado: e, ativo: m == ativo, recolhido: recolhido),
-                  ],
-              ],
+          LfItemRecolherMenu(recolhido: recolhido, aoTocar: aoAlternarMenu),
+          const Padding(padding: EdgeInsets.only(top: 6), child: LfRegra()),
+          for (final (grupo, itens) in grupos)
+            if (grupo != GrupoMenu.intranet) ...[
+              _tituloGrupo(grupo.rotulo, recolhido),
+              for (final (m, e) in itens)
+                if (m != Modulo.inicio || mostraInicioNoMenu(context.sessao))
+                  _ItemMenu(modulo: m, estado: e, ativo: m == ativo, recolhido: recolhido),
+            ],
         ],
       ),
     );
@@ -595,28 +567,12 @@ class _MenuLateral extends StatelessWidget {
 }
 
 class _ItemMenu extends StatefulWidget {
-  const _ItemMenu({required this.modulo, required this.estado, required this.ativo, required this.recolhido})
-      : rotuloMenu = null,
-        icone = null,
-        aoTocar = null;
+  const _ItemMenu({required this.modulo, required this.estado, required this.ativo, required this.recolhido});
 
-  /// Item que não é um módulo ("Voltar ao Lifera", dentro do espaço da Intranet).
-  const _ItemMenu.espaco({
-    required this.rotuloMenu,
-    required this.icone,
-    required this.estado,
-    required this.recolhido,
-    required this.aoTocar,
-  })  : modulo = null,
-        ativo = false;
-
-  final Modulo? modulo;
+  final Modulo modulo;
   final EstadoAcesso estado;
   final bool ativo;
   final bool recolhido;
-  final String? rotuloMenu;
-  final IconData? icone;
-  final VoidCallback? aoTocar;
 
   @override
   State<_ItemMenu> createState() => _ItemMenuState();
@@ -629,17 +585,17 @@ class _ItemMenuState extends State<_ItemMenu> {
   Widget build(BuildContext context) {
     final w = widget;
     final bloqueado = w.estado == EstadoAcesso.bloqueado;
-    final qtd = bloqueado || w.modulo == null ? 0 : context.sessao.pendenciasDoMenu(w.modulo!);
-    final rotuloCompleto = w.rotuloMenu ?? w.modulo!.rotulo;
+    final qtd = bloqueado ? 0 : context.sessao.pendenciasDoMenu(w.modulo);
+    final rotuloCompleto = w.modulo.rotulo;
     final corTexto = widget.ativo ? Colors.white : (bloqueado ? LfCores.texto2 : LfCores.texto);
     final corIcone = widget.ativo ? Colors.white : (bloqueado ? LfCores.texto2 : LfCores.primaria);
-    final icone = Icon(w.icone ?? w.modulo!.icone, size: 18, color: corIcone);
+    final icone = Icon(w.modulo.icone, size: 18, color: corIcone);
     final item = MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _sobre = true),
       onExit: (_) => setState(() => _sobre = false),
       child: GestureDetector(
-        onTap: w.aoTocar ?? () => abrirModulo(context, w.modulo!, w.estado),
+        onTap: () => abrirModulo(context, w.modulo, w.estado),
         // C9: altura mínima 36 com folga 6, rótulo em até 2 linhas (o contador nunca vira "…").
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 120),
@@ -664,7 +620,7 @@ class _ItemMenuState extends State<_ItemMenu> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        w.rotuloMenu ?? w.modulo!.rotuloMenu,
+                        w.modulo.rotuloMenu,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

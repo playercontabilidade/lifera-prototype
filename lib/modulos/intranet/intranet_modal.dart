@@ -62,63 +62,63 @@ class _IntranetModalState extends State<IntranetModal> {
     final router = _interno;
     if (router == null) return const SizedBox.shrink();
 
-    // PopScope no corpo: o GoRouter interno não engole o Esc/voltar; o DialogRoute fecha o modal.
+    // Scaffold interno: deep link `/intranet/...` não tem casca atrás; `lfAviso` precisa de Scaffold.
     return Dialog(
       backgroundColor: LfCores.superficie,
       surfaceTintColor: Colors.transparent,
       clipBehavior: Clip.antiAlias,
       insetPadding: EdgeInsets.all(celular ? 0 : 32),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(celular ? 0 : LfMedidas.cantoModal)),
-      child: SizedBox(
-        width: double.infinity,
-        height: double.infinity,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [LfCores.primaria, LfCores.moldura2],
+      child: Scaffold(
+        backgroundColor: LfCores.superficie,
+        body: SizedBox(
+          width: double.infinity,
+          height: double.infinity,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [LfCores.primaria, LfCores.moldura2],
+                  ),
+                ),
+                child: Semantics(
+                  header: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Intranet',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${s.empresa.nome} · ${s.perfil.rotulo}',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: LfCores.molduraTexto),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              child: Semantics(
-                header: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              Expanded(child: _CorpoIntranet(router: router)),
+              const Divider(height: 1, color: LfCores.regra),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    const Text(
-                      'Intranet',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${s.empresa.nome} · ${s.perfil.rotulo}',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: LfCores.molduraTexto),
-                    ),
+                    LfBotao.contorno(rotulo: 'Fechar', aoTocar: _fechar),
                   ],
                 ),
               ),
-            ),
-            Expanded(
-              // Sem PopScope aqui: ele se registra no DialogRoute e bloqueia o Esc.
-              child: _CorpoIntranet(router: router),
-            ),
-            const Divider(height: 1, color: LfCores.regra),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  LfBotao.contorno(rotulo: 'Fechar', aoTocar: _fechar),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

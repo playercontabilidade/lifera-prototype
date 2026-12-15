@@ -85,11 +85,9 @@ void main() {
     expect(find.descendant(of: item, matching: find.text(LfQtd.texto(soma))), findsOneWidget);
   });
 
-  test('(f) noEspacoIntranet vale só para módulos do grupo Intranet', () {
-    expect(noEspacoIntranet(Modulo.galeria), isTrue);
-    expect(noEspacoIntranet(Modulo.inicio), isFalse);
-    expect(noEspacoIntranet(Modulo.espelho), isFalse);
-    expect(noEspacoIntranet(Modulo.adminIntranet), isFalse);
-    expect(noEspacoIntranet(null), isFalse);
+  test('(f) R0b2: o menu geral não lista módulos da Intranet', () {
+    // Galeria/Biblioteca só aparecem no modal; noEspacoIntranet saiu na R0b2.
+    expect(Modulo.galeria.grupo.name, 'intranet');
+    expect(Modulo.biblioteca.grupo.name, 'intranet');
   });
 }

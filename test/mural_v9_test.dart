@@ -180,7 +180,7 @@ void main() {
   testWidgets('(f) colaborador não vê Denúncias', (tester) async {
     final s = _sessao(Perfil.colaborador);
     expect(redirecionar('/inicio/denuncias', s), '/inicio');
-    expect(redirecionar('/comunicacao/gerir', s), '/comunicacao');
+    expect(redirecionar('/comunicacao/gerir', s), '/intranet/comunicacao');
     expect(redirecionar('/inicio/denuncias', _sessao(Perfil.rh)), isNull);
     expect(s.denuncias, isEmpty);
     final alvo = s.feed.firstWhere((p) => p.autorId != s.eu.id && p.tipo != TipoPost.enquete);
