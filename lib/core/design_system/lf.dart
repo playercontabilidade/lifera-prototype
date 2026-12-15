@@ -6,6 +6,7 @@ export 'componentes/lf_campos.dart';
 export 'componentes/lf_capa.dart';
 export 'componentes/lf_cartao.dart';
 export 'componentes/lf_estrutura.dart';
+export 'componentes/lf_item_recolher_menu.dart';
 export 'componentes/lf_marcadores.dart';
 export 'componentes/lf_modal.dart';
 export 'componentes/lf_padrao_v2.dart';

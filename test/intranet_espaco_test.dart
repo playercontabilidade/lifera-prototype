@@ -36,39 +36,43 @@ void main() {
     expect(find.text('Voltar ao Lifera'), findsNothing);
   });
 
-  testWidgets('(b) entrar na Intranet troca o menu pelos módulos dela, com "Voltar ao Lifera"', (tester) async {
+  testWidgets('(b) entrar na Intranet abre o modal com o menu dela (R0b1)', (tester) async {
     await abrir(tester, Exemplos.construtora, Perfil.colaborador);
     await tester.tap(find.text('Intranet'));
     await tester.pumpAndSettle();
-    expect(find.text('Voltar ao Lifera'), findsOneWidget);
+    // R0b1: modal próprio — ainda não remove o espaço antigo (R0b2).
+    expect(find.text('Voltar ao Lifera'), findsNothing);
+    expect(find.text('Fechar'), findsOneWidget);
+    await tester.tap(find.descendant(of: find.byType(Dialog), matching: find.byTooltip('Abrir menu')));
+    await tester.pumpAndSettle();
     expect(find.text(Modulo.galeria.rotuloMenu), findsOneWidget);
     expect(find.text(Modulo.biblioteca.rotuloMenu), findsOneWidget);
-    // Dentro do espaço não aparecem os módulos de fora.
-    expect(find.text(Modulo.espelho.rotuloMenu), findsNothing);
-    expect(find.text(Modulo.humorometro.rotuloMenu), findsNothing);
+    // O menu geral (Espelho) continua atrás do modal; o modal não o lista.
+    expect(find.descendant(of: find.byType(Dialog), matching: find.text(Modulo.espelho.rotuloMenu)), findsNothing);
   });
 
-  testWidgets('(c) "Voltar ao Lifera" devolve o menu geral', (tester) async {
+  testWidgets('(c) Fechar devolve o menu geral', (tester) async {
     await abrir(tester, Exemplos.construtora, Perfil.colaborador);
     await tester.tap(find.text('Intranet'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Voltar ao Lifera'));
+    await tester.tap(find.text('Fechar'));
     await tester.pumpAndSettle();
-    expect(find.text('Voltar ao Lifera'), findsNothing);
+    expect(find.text('Fechar'), findsNothing);
     expect(find.text(Modulo.galeria.rotuloMenu), findsNothing);
     expect(find.text('Intranet'), findsOneWidget);
+    expect(find.text(Modulo.espelho.rotuloMenu), findsOneWidget);
   });
 
-  testWidgets('(d) Rede Vida + Admin: o item Intranet tem cadeado e leva ao Conheça', (tester) async {
+  testWidgets('(d) Rede Vida + Admin: o botão Intranet abre o modal com cadeados', (tester) async {
     await abrir(tester, Exemplos.redeVida, Perfil.admin);
-    // O Administrador também tem "Administração › Intranet" no menu: o botão do topo é o primeiro da árvore.
+    // R0c: o botão é só texto. O cadeado fica no modal, não no botão.
     final botao = find.text('Intranet').first;
-    final item = find.ancestor(of: botao, matching: find.byType(Row)).first;
-    expect(find.descendant(of: item, matching: find.byIcon(Icons.lock_outline)), findsOneWidget);
     await tester.tap(botao);
     await tester.pumpAndSettle();
-    // A página "Conheça" é da Intranet: abre dentro do espaço dela, com os módulos ainda travados.
-    expect(find.text('Voltar ao Lifera'), findsOneWidget);
+    expect(find.text('Voltar ao Lifera'), findsNothing);
+    expect(find.text('O que sua empresa ganha'), findsOneWidget);
+    expect(find.text('Fechar'), findsOneWidget);
+    expect(find.text('Falar com vendas'), findsOneWidget);
     expect(find.byIcon(Icons.lock_outline), findsWidgets);
   });
 

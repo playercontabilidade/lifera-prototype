@@ -22,24 +22,28 @@ void main() {
   test('(b) Rede Vida + Admin: Intranet com cadeado', () {
     final s = SessaoDemo(empresa: Exemplos.redeVida, perfil: Perfil.admin);
     final intranet = itensDoMenu(s).firstWhere((g) => g.$1 == GrupoMenu.intranet).$2;
-    // +1 item na Intranet com a V2 (Publicações).
-    expect(intranet.length, 9);
+    // +1 item na Intranet com a V2 (Publicações). R1: Tarefas saiu da Intranet (9 → 8).
+    expect(intranet.length, 8);
     expect(intranet.every((i) => i.$2 == EstadoAcesso.bloqueado), isTrue);
   });
 
-  testWidgets('(b) Rede Vida + Admin: Início mostra Conhecer a Intranet', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(1440, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets('(b) Rede Vida + Admin: /inicio abre Pessoas, sem o convite do Início', (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final s = SessaoDemo(empresa: Exemplos.redeVida, perfil: Perfil.admin);
     await tester.pumpWidget(LiferaApp(sessao: s, inicial: '/inicio'));
     await tester.pumpAndSettle();
-    expect(find.text('Conhecer a Intranet'), findsOneWidget);
+    // R0c: sem Intranet, o Admin abre em Pessoas. O convite ficava no Início.
+    expect(find.text('Conhecer a Intranet'), findsNothing);
+    expect(find.text('Pessoas'), findsWidgets);
   });
 
-  test('(c) Horizonte + Colaborador: grupo Intranet com 8 itens', () {
+  test('(c) Horizonte + Colaborador: grupo Intranet com 7 itens', () {
     final s = SessaoDemo(empresa: Exemplos.construtora, perfil: Perfil.colaborador);
     final intranet = itensDoMenu(s).firstWhere((g) => g.$1 == GrupoMenu.intranet).$2;
-    expect(intranet.length, 8);
+    // R1: Tarefas saiu da Intranet (8 → 7).
+    expect(intranet.length, 7);
     expect(intranet.every((i) => i.$2 == EstadoAcesso.liberado), isTrue);
   });
 
@@ -49,13 +53,14 @@ void main() {
     expect(Modulo.values.any((m) => m.produto == Produto.intranet && s.liberado(m)), isTrue);
   });
 
-  testWidgets('(e) Horizonte Admin: Módulos contratados mostra Intranet: 10 de 10', (tester) async {
+  testWidgets('(e) Horizonte Admin: Módulos contratados mostra Intranet: 9 de 9', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1440, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final s = SessaoDemo(empresa: Exemplos.construtora, perfil: Perfil.admin);
     await tester.pumpWidget(LiferaApp(sessao: s, inicial: '/admin/modulos'));
     await tester.pumpAndSettle();
     // +1 com a V2 (Publicações) e +1 com a V10 (Administração › Intranet, produto Intranet).
-    expect(find.text('Intranet: 10 de 10'), findsOneWidget);
+    // R1: Tarefas passou a Ponto Ágil (10 → 9).
+    expect(find.text('Intranet: 9 de 9'), findsOneWidget);
   });
 }

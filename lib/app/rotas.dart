@@ -5,37 +5,14 @@ import '../core/acesso/acesso.dart';
 import '../core/acesso/modulo.dart';
 import '../core/casca/lf_casca.dart';
 import '../core/sessao/sessao.dart';
-import '../modulos/admin/admin_intranet_tela.dart';
 import '../modulos/admin/admin_modulos_tela.dart';
 import '../modulos/admin/admin_usuarios_tela.dart';
 import '../modulos/conheca/conheca_tela.dart';
 import '../modulos/em_construcao_tela.dart';
-import '../modulos/intranet/aniversariantes/aniversariantes_tela.dart';
-import '../modulos/intranet/comunicacao/comunicacao_tela.dart';
-import '../modulos/intranet/comunicacao/comunicado_tela.dart';
-import '../modulos/intranet/comunicacao/gerir_comunicados_tela.dart';
-import '../modulos/intranet/comunicacao/novo_comunicado_tela.dart';
-import '../modulos/intranet/diretorio/diretorio_tela.dart';
-import '../modulos/intranet/diretorio/ficha_pessoa_tela.dart';
 import '../modulos/intranet/humorometro/humorometro_tela.dart';
-import '../modulos/intranet/agenda/agenda_tela.dart';
-import '../modulos/intranet/agenda/evento_editor_tela.dart';
-import '../modulos/intranet/agenda/evento_painel.dart';
-import '../modulos/intranet/agenda/salas_admin_tela.dart';
-import '../modulos/intranet/biblioteca/biblioteca_tela.dart';
-import '../modulos/intranet/biblioteca/conteudo_editor_tela.dart';
-import '../modulos/intranet/biblioteca/meu_progresso_tela.dart';
-import '../modulos/intranet/biblioteca/quiz_tela.dart';
-import '../modulos/intranet/biblioteca/trilha_editor_tela.dart';
-import '../modulos/intranet/galeria/album_editor_tela.dart';
-import '../modulos/intranet/publicacoes/publicacao_editor_tela.dart';
-import '../modulos/intranet/publicacoes/publicacoes_tela.dart';
-import '../modulos/intranet/galeria/fila_aprovacao_tela.dart';
-import '../modulos/intranet/galeria/galeria_album_tela.dart';
-import '../modulos/intranet/galeria/galeria_tela.dart';
 import '../modulos/intranet/inicio/inicio_tela.dart';
 import '../modulos/intranet/inicio/mural_post_tela.dart';
-import '../modulos/intranet/sobre/sobre_tela.dart';
+import '../modulos/intranet/intranet_modal.dart';
 import '../modulos/intranet/tarefas/checklist_gerado_tela.dart';
 import '../modulos/intranet/tarefas/minhas_tarefas_tela.dart';
 import '../modulos/intranet/tarefas/modelo_editor_tela.dart';
@@ -54,17 +31,35 @@ import '../modulos/pessoas/colaboradores_tela.dart';
 import '../modulos/pessoas/departamentos_tela.dart';
 import '../modulos/pessoas/locais_tela.dart';
 import '../modulos/pessoas/motivos_tela.dart';
+import 'rotas_intranet.dart';
+
+final _navegadorRaiz = GlobalKey<NavigatorState>(debugLabel: 'raiz');
 
 /// Guarda de acesso (spec §8.2 e §9.1). Função pura para poder ser testada.
 String? redirecionar(String caminho, SessaoDemo s) {
-  if (caminho == '/' || caminho.isEmpty) return '/inicio';
+  if (caminho == '/' || caminho.isEmpty) return temIntranetLiberada(s) ? '/inicio' : destinoSemIntranet(s);
+
+  // R0c: sem Intranet, /inicio continua existindo e só redireciona.
+  if (caminho == '/inicio' && !temIntranetLiberada(s)) return destinoSemIntranet(s);
+
+  // R0b1: rotas antigas da Intranet passam a abrir o modal em `/intranet/...`.
+  final naIntranet = caminhoNaIntranet(caminho);
+  if (naIntranet != null) return naIntranet;
+
+  if (caminho == '/intranet' || caminho.startsWith('/intranet/')) {
+    if (!temIntranetLiberada(s)) return destinoSemIntranet(s);
+    final interno = caminhoInternoDaIntranet(caminho);
+    return _guardaIntranet(interno, s, prefixoExterno: true);
+  }
 
   if (caminho.startsWith('/conheca/')) {
     final m = Modulo.porSlug(caminho.substring('/conheca/'.length));
     if (m == null) return '/inicio';
     return switch (s.estado(m)) {
       EstadoAcesso.bloqueado => null,
-      EstadoAcesso.liberado => m.caminho,
+      EstadoAcesso.liberado => m.caminho.startsWith('/') && caminhoNaIntranet(m.caminho) != null
+          ? caminhoNaIntranet(m.caminho)
+          : m.caminho,
       EstadoAcesso.oculto => '/inicio',
     };
   }
@@ -78,16 +73,43 @@ String? redirecionar(String caminho, SessaoDemo s) {
       return '/conheca/${m.slug}';
     case EstadoAcesso.liberado:
       if (caminho.startsWith('/m/') && m.temTela) return m.caminho;
-      if (caminho == '/comunicacao/novo' && !(s.perfil == Perfil.admin || s.perfil == Perfil.rh)) return '/comunicacao';
-      if ((caminho == '/comunicacao/gerir' || caminho.endsWith('/editar') && caminho.startsWith('/comunicacao/')) && !(s.perfil == Perfil.admin || s.perfil == Perfil.rh)) return '/comunicacao';
       if (caminho == '/inicio/denuncias' && !(s.perfil == Perfil.admin || s.perfil == Perfil.rh)) return '/inicio';
       if (caminho == '/escalas/nova' && !(s.perfil == Perfil.admin || s.perfil == Perfil.rh)) return '/escalas';
-      if (caminho == '/galeria/novo' && !(s.perfil == Perfil.admin || s.perfil == Perfil.rh)) return '/galeria';
-      if (caminho == '/agenda/novo' && !(s.perfil == Perfil.admin || s.perfil == Perfil.rh)) return '/agenda';
-      if (caminho == '/agenda/salas' && !(s.perfil == Perfil.admin || s.perfil == Perfil.rh)) return '/agenda';
-      if ((caminho == '/biblioteca/novo' || caminho == '/biblioteca/trilha') && !(s.perfil == Perfil.admin || s.perfil == Perfil.rh)) return '/biblioteca';
       if (caminho == '/tarefas/modelo' && !(s.perfil == Perfil.admin || s.perfil == Perfil.rh)) return '/tarefas';
       if (caminho == '/pessoas') return '/pessoas/colaboradores';
+      return null;
+  }
+}
+
+/// Regras de perfil sobre caminhos internos da Intranet (`/comunicacao/novo` etc.).
+String? _guardaIntranet(String caminho, SessaoDemo s, {required bool prefixoExterno}) {
+  String ext(String interno) => prefixoExterno ? (interno == '/inicio' ? '/intranet' : '/intranet$interno') : interno;
+
+  final m = Modulo.doCaminho(caminho);
+  if (caminho == '/inicio' || caminho.startsWith('/inicio/')) {
+    if (caminho == '/inicio/denuncias' && !(s.perfil == Perfil.admin || s.perfil == Perfil.rh)) {
+      return ext('/inicio');
+    }
+    return null;
+  }
+  if (m == null) return ext('/inicio');
+  switch (s.estado(m)) {
+    case EstadoAcesso.oculto:
+      return ext('/inicio');
+    case EstadoAcesso.bloqueado:
+      return '/conheca/${m.slug}';
+    case EstadoAcesso.liberado:
+      if (caminho == '/comunicacao/novo' && !(s.perfil == Perfil.admin || s.perfil == Perfil.rh)) return ext('/comunicacao');
+      if ((caminho == '/comunicacao/gerir' || caminho.endsWith('/editar') && caminho.startsWith('/comunicacao/')) &&
+          !(s.perfil == Perfil.admin || s.perfil == Perfil.rh)) {
+        return ext('/comunicacao');
+      }
+      if (caminho == '/galeria/novo' && !(s.perfil == Perfil.admin || s.perfil == Perfil.rh)) return ext('/galeria');
+      if (caminho == '/agenda/novo' && !(s.perfil == Perfil.admin || s.perfil == Perfil.rh)) return ext('/agenda');
+      if (caminho == '/agenda/salas' && !(s.perfil == Perfil.admin || s.perfil == Perfil.rh)) return ext('/agenda');
+      if ((caminho == '/biblioteca/novo' || caminho == '/biblioteca/trilha') && !(s.perfil == Perfil.admin || s.perfil == Perfil.rh)) {
+        return ext('/biblioteca');
+      }
       return null;
   }
 }
@@ -97,6 +119,7 @@ Page<void> _pagina(GoRouterState state, Widget tela) => NoTransitionPage(key: st
 GoRouter criarRotas(SessaoDemo sessao, {String inicial = '/inicio'}) {
   Widget tela(Modulo m) => EmConstrucaoTela(modulo: m);
   return GoRouter(
+    navigatorKey: _navegadorRaiz,
     initialLocation: inicial,
     refreshListenable: sessao,
     redirect: (context, state) => redirecionar(state.uri.path, sessao),
@@ -116,63 +139,7 @@ GoRouter criarRotas(SessaoDemo sessao, {String inicial = '/inicio'}) {
               ),
             ],
           ),
-          GoRoute(
-            path: '/comunicacao',
-            pageBuilder: (c, s) => _pagina(s, const ComunicacaoTela()),
-            routes: [
-              GoRoute(path: 'novo', pageBuilder: (c, s) => _pagina(s, const NovoComunicadoTela())),
-              GoRoute(path: 'gerir', pageBuilder: (c, s) => _pagina(s, const GerirComunicadosTela())),
-              GoRoute(
-                path: ':id',
-                pageBuilder: (c, s) => _pagina(s, ComunicadoTela(id: s.pathParameters['id']!)),
-                routes: [GoRoute(path: 'editar', pageBuilder: (c, s) => _pagina(s, EditarComunicadoTela(id: s.pathParameters['id']!)))],
-              ),
-            ],
-          ),
-          GoRoute(
-            path: '/publicacoes',
-            pageBuilder: (c, s) => _pagina(s, const PublicacoesTela()),
-            routes: [
-              GoRoute(path: 'nova', pageBuilder: (c, s) => _pagina(s, const PublicacaoEditorTela())),
-              GoRoute(path: ':id', pageBuilder: (c, s) => _pagina(s, PublicacaoEditorTela(id: s.pathParameters['id']))),
-            ],
-          ),
-          GoRoute(path: '/aniversariantes', pageBuilder: (c, s) => _pagina(s, const AniversariantesTela())),
-          GoRoute(
-            path: '/diretorio',
-            pageBuilder: (c, s) => _pagina(s, const DiretorioTela()),
-            routes: [GoRoute(path: ':id', pageBuilder: (c, s) => _pagina(s, FichaPessoaTela(id: s.pathParameters['id']!)))],
-          ),
           GoRoute(path: '/humorometro', pageBuilder: (c, s) => _pagina(s, const HumorometroTela())),
-          GoRoute(path: '/sobre', pageBuilder: (c, s) => _pagina(s, const SobreTela())),
-          GoRoute(
-            path: '/biblioteca',
-            pageBuilder: (c, s) => _pagina(s, const BibliotecaTela()),
-            routes: [
-              GoRoute(path: 'progresso', pageBuilder: (c, s) => _pagina(s, const MeuProgressoTela())),
-              GoRoute(path: 'novo', pageBuilder: (c, s) => _pagina(s, const ConteudoEditorTela())),
-              GoRoute(path: 'trilha', pageBuilder: (c, s) => _pagina(s, const TrilhaEditorTela())),
-              GoRoute(path: 'quiz/:id', pageBuilder: (c, s) => _pagina(s, QuizTela(id: s.pathParameters['id']!))),
-            ],
-          ),
-          GoRoute(
-            path: '/galeria',
-            pageBuilder: (c, s) => _pagina(s, const GaleriaTela()),
-            routes: [
-              GoRoute(path: 'novo', pageBuilder: (c, s) => _pagina(s, const AlbumEditorTela())),
-              GoRoute(path: 'aprovar', pageBuilder: (c, s) => _pagina(s, const FilaAprovacaoTela())),
-              GoRoute(path: ':id', pageBuilder: (c, s) => _pagina(s, GaleriaAlbumTela(id: s.pathParameters['id']!))),
-            ],
-          ),
-          GoRoute(
-            path: '/agenda',
-            pageBuilder: (c, s) => _pagina(s, const AgendaTela()),
-            routes: [
-              GoRoute(path: 'novo', pageBuilder: (c, s) => _pagina(s, const EventoEditorTela())),
-              GoRoute(path: 'salas', pageBuilder: (c, s) => _pagina(s, const SalasAdminTela())),
-              GoRoute(path: ':id', pageBuilder: (c, s) => _pagina(s, EventoPainelTela(id: s.pathParameters['id']!))),
-            ],
-          ),
           GoRoute(
             path: '/tarefas',
             pageBuilder: (c, s) => _pagina(s, const TarefasTela()),
@@ -214,19 +181,28 @@ GoRouter criarRotas(SessaoDemo sessao, {String inicial = '/inicio'}) {
           GoRoute(path: '/admin/modulos', pageBuilder: (c, s) => _pagina(s, const AdminModulosTela())),
           GoRoute(path: '/admin/usuarios', pageBuilder: (c, s) => _pagina(s, const AdminUsuariosTela())),
           GoRoute(
-            path: '/admin/intranet',
-            pageBuilder: (c, s) => _pagina(
-              s,
-              AdminIntranetTela(
-                abaInicial: AbaAdminIntranet.values.where((a) => a.name == s.uri.queryParameters['aba']).firstOrNull ?? AbaAdminIntranet.atalhos,
-              ),
-            ),
-          ),
-          GoRoute(
             path: '/m/:modulo',
             pageBuilder: (c, s) => _pagina(s, tela(Modulo.porSlug(s.pathParameters['modulo']!)!)),
           ),
         ],
+      ),
+      // R0b1: modal da Intranet por cima da casca (navegador raiz).
+      // Rotas irmãs (não pai/filho) para não empilhar dois DialogRoute.
+      GoRoute(
+        path: '/intranet',
+        parentNavigatorKey: _navegadorRaiz,
+        pageBuilder: (c, s) => IntranetModalPage<void>(
+          key: const ValueKey('intranet-modal'),
+          caminhoInterno: caminhoInternoDaIntranet(s.uri.path),
+        ),
+      ),
+      GoRoute(
+        path: '/intranet/:path(.*)',
+        parentNavigatorKey: _navegadorRaiz,
+        pageBuilder: (c, s) => IntranetModalPage<void>(
+          key: const ValueKey('intranet-modal'),
+          caminhoInterno: caminhoInternoDaIntranet(s.uri.path),
+        ),
       ),
     ],
   );

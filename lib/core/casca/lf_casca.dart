@@ -7,6 +7,7 @@ import '../acesso/acesso.dart';
 import '../acesso/modulo.dart';
 import '../design_system/lf.dart';
 import '../sessao/sessao.dart';
+import '../../modulos/intranet/intranet_bloqueada.dart';
 import 'busca_global.dart';
 
 /// Cores translúcidas do topo (só aqui).
@@ -29,6 +30,30 @@ List<(Modulo, EstadoAcesso)> _itens(SessaoDemo s, GrupoMenu g) => [
 /// Segunda tela (2026-12-14): a Intranet tem espaço próprio, com menu próprio.
 /// Vale quando o módulo aberto é do grupo Intranet.
 bool noEspacoIntranet(Modulo? ativo) => ativo?.grupo == GrupoMenu.intranet;
+
+/// Algum módulo da Intranet está liberado para esta pessoa (R0c).
+bool temIntranetLiberada(SessaoDemo s) =>
+    Modulo.values.any((m) => m.produto == Produto.intranet && s.liberado(m));
+
+/// Sem Intranet, o item Início some do menu. Com Intranet, fica.
+bool mostraInicioNoMenu(SessaoDemo s) => temIntranetLiberada(s);
+
+/// Botão do topo: quem tem Intranet, e o Admin mesmo sem ela. Celular fica de fora.
+bool mostraBotaoIntranet(SessaoDemo s) => temIntranetLiberada(s) || s.perfil == Perfil.admin;
+
+/// Sem Intranet, `/inicio` só redireciona. RH e Admin em Pessoas; Colaborador no Espelho;
+/// Gestor na primeira rota liberada do menu dele.
+String destinoSemIntranet(SessaoDemo s) {
+  if (s.perfil == Perfil.admin || s.perfil == Perfil.rh) return '/pessoas';
+  if (s.perfil == Perfil.colaborador) return '/espelho';
+  for (final (_, itens) in itensDoMenu(s)) {
+    for (final (m, e) in itens) {
+      if (m == Modulo.inicio) continue;
+      if (e == EstadoAcesso.liberado) return m.caminho;
+    }
+  }
+  return '/espelho';
+}
 
 /// Para onde o item "Intranet" do menu leva: o primeiro módulo da Intranet que a pessoa vê.
 (Modulo, EstadoAcesso)? entradaIntranet(SessaoDemo s) {
@@ -58,55 +83,81 @@ Widget _comAtalhoBusca(BuildContext context, Widget filho) => CallbackShortcuts(
     );
 
 /// Casca do Lifera: barra de cenário, topo, menu lateral (desktop/tablet) ou barra inferior (celular).
-class LfCasca extends StatelessWidget {
+class LfCasca extends StatefulWidget {
   const LfCasca({super.key, required this.caminho, required this.child});
 
   final String caminho;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final largura = MediaQuery.sizeOf(context).width;
-    final celular = largura < LfMedidas.pontoCelular;
-    final recolhido = !celular && largura < LfMedidas.pontoDesktop;
-    final ativo = moduloAtivo(caminho);
+  State<LfCasca> createState() => _LfCascaState();
+}
 
-    if (celular) {
-      return _comAtalhoBusca(
-        context,
-        Scaffold(
-          backgroundColor: LfCores.fundo,
-          body: Column(
-            children: [
-              const _BarraCenario(),
-              _Topo(compacto: true, ativo: ativo),
-              Expanded(child: child),
-            ],
-          ),
-          bottomNavigationBar: _BarraInferior(ativo: ativo),
-        ),
-      );
-    }
-    return _comAtalhoBusca(
-      context,
-      Scaffold(
-        backgroundColor: LfCores.fundo,
-        body: Column(
-          children: [
-            const _BarraCenario(),
-            _Topo(compacto: recolhido, ativo: ativo),
-            Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+class _LfCascaState extends State<LfCasca> {
+  /// Recolhido à mão. Largura abaixo de [LfMedidas.pontoDesktop] recolhe sozinha e o item não abre.
+  final _menuRecolhidoMao = ValueNotifier(false);
+
+  @override
+  void dispose() {
+    _menuRecolhidoMao.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: _menuRecolhidoMao,
+      builder: (context, mao, _) {
+        final largura = MediaQuery.sizeOf(context).width;
+        final celular = largura < LfMedidas.pontoCelular;
+        final porLargura = !celular && largura < LfMedidas.pontoDesktop;
+        final menuRecolhido = porLargura || mao;
+        final ativo = moduloAtivo(widget.caminho);
+        final child = widget.child;
+
+        if (celular) {
+          return _comAtalhoBusca(
+            context,
+            Scaffold(
+              backgroundColor: LfCores.fundo,
+              body: Column(
                 children: [
-                  _MenuLateral(ativo: ativo, recolhido: recolhido),
+                  const _BarraCenario(),
+                  _Topo(compacto: true, marcaRecolhida: false, ativo: ativo),
                   Expanded(child: child),
                 ],
               ),
+              bottomNavigationBar: _BarraInferior(ativo: ativo),
             ),
-          ],
-        ),
-      ),
+          );
+        }
+        return _comAtalhoBusca(
+          context,
+          Scaffold(
+            backgroundColor: LfCores.fundo,
+            body: Column(
+              children: [
+                const _BarraCenario(),
+                // Recolher à mão muda o menu e a célula da marca; a altura do topo e o perfil ficam.
+                _Topo(compacto: porLargura, marcaRecolhida: menuRecolhido, ativo: ativo),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _MenuLateral(
+                        ativo: ativo,
+                        recolhido: menuRecolhido,
+                        aoAlternarMenu: porLargura ? null : () => _menuRecolhidoMao.value = !_menuRecolhidoMao.value,
+                      ),
+                      Expanded(child: child),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -217,16 +268,19 @@ class _BarraCenario extends StatelessWidget {
 
 // Topo ------------------------------------------------------------------------
 class _Topo extends StatelessWidget {
-  const _Topo({required this.compacto, required this.ativo});
+  const _Topo({required this.compacto, required this.marcaRecolhida, required this.ativo});
 
+  /// Altura menor e perfil sem nome: só quando a largura pede (não ao recolher à mão).
   final bool compacto;
+
+  /// Célula da marca na largura do menu (228 ou 64).
+  final bool marcaRecolhida;
   final Modulo? ativo;
 
   @override
   Widget build(BuildContext context) {
     final s = context.sessao;
     final celular = MediaQuery.sizeOf(context).width < LfMedidas.pontoCelular;
-    final recolhido = !celular && MediaQuery.sizeOf(context).width < LfMedidas.pontoDesktop;
     final naoLidas = s.notificacoes.where((n) => !n.lida).length;
     // Evita aviso de constante só declarada (spec T1 pede as 4 cores do topo).
     assert(_fileteAntigo.a >= 0);
@@ -238,7 +292,7 @@ class _Topo extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _Marca(recolhido: recolhido, celular: celular),
+          _Marca(recolhido: marcaRecolhida, celular: celular),
           if (!celular)
             const Flexible(
               child: Padding(
@@ -248,8 +302,8 @@ class _Topo extends StatelessWidget {
             ),
           const Spacer(),
           if (celular) LfBotaoIcone(icone: Icons.search, dica: 'Buscar', cor: Colors.white, aoTocar: () => abrirBuscaGlobal(context)),
-          // Entrada do espaço da Intranet, ao lado da Ajuda (pedido do Levi, 2026-12-14). No celular fica de fora.
-          if (!celular && entradaIntranet(s) != null) _BotaoIntranet(compacto: recolhido, ativo: noEspacoIntranet(ativo)),
+          // Botão Intranet no grupo da direita, à esquerda da Ajuda. No celular fica de fora.
+          if (!celular && mostraBotaoIntranet(s)) const _BotaoIntranet(),
           if (!celular)
             LfBotaoIcone(
               icone: Icons.help_outline,
@@ -272,22 +326,26 @@ class _Topo extends StatelessWidget {
   }
 }
 
-/// Botão "Intranet" do topo: abre o espaço da Intranet (menu próprio). Sem Intranet contratada, leva ao "Conheça".
+/// Botão "Intranet" do topo: abre o modal da Intranet (R0b1). Sem Intranet contratada, leva ao "Conheça".
 class _BotaoIntranet extends StatelessWidget {
-  const _BotaoIntranet({required this.compacto, required this.ativo});
-
-  final bool compacto;
-  final bool ativo;
+  const _BotaoIntranet();
 
   @override
   Widget build(BuildContext context) {
     final s = context.sessao;
-    final entrada = entradaIntranet(s)!;
-    final bloqueado = entrada.$2 == EstadoAcesso.bloqueado;
+    final bloqueado = !temIntranetLiberada(s);
     final qtd = bloqueado ? 0 : pendenciasIntranet(s);
-    void abrir() => abrirModulo(context, entrada.$1, entrada.$2);
-    if (compacto) {
-      return LfBotaoIcone(icone: Icons.hub_outlined, dica: bloqueado ? 'Intranet (não contratada)' : 'Intranet', cor: Colors.white, selo: qtd, aoTocar: abrir);
+    final path = GoRouter.of(context).state.uri.path;
+    final ativo = path == '/intranet' || path.startsWith('/intranet/');
+    void abrir() {
+      // Sem Intranet, só o Admin chega aqui: o modal mostra o que a empresa ganha.
+      if (bloqueado) {
+        abrirIntranetBloqueada(context);
+        return;
+      }
+      if (ativo) return;
+      // push: o fundo (casca) fica; voltar/Esc fecha o modal.
+      context.push('/intranet');
     }
     final pend = qtd == 1 ? '1 pendente' : '$qtd pendentes';
     return Semantics(
@@ -311,11 +369,8 @@ class _BotaoIntranet extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.hub_outlined, size: 18, color: Colors.white),
-                const SizedBox(width: 8),
                 const Text('Intranet', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
                 if (qtd > 0) ...[const SizedBox(width: 8), LfQtd(qtd: qtd)],
-                if (bloqueado) ...[const SizedBox(width: 6), const Icon(Icons.lock_outline, size: 14, color: LfCores.molduraTexto)],
               ],
             ),
           ),
@@ -472,10 +527,13 @@ class _Usuario extends StatelessWidget {
 
 // Menu lateral ----------------------------------------------------------------
 class _MenuLateral extends StatelessWidget {
-  const _MenuLateral({required this.ativo, required this.recolhido});
+  const _MenuLateral({required this.ativo, required this.recolhido, required this.aoAlternarMenu});
 
   final Modulo? ativo;
   final bool recolhido;
+
+  /// Nulo abaixo de [LfMedidas.pontoDesktop]: o menu já está recolhido e o item não abre.
+  final VoidCallback? aoAlternarMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -489,9 +547,11 @@ class _MenuLateral extends StatelessWidget {
       ),
       child: ListView(
         padding: EdgeInsets.fromLTRB(recolhido ? 10 : 12, 12, recolhido ? 10 : 12, 16),
-        children: noEspaco
-            // Segunda tela (2026-12-14): dentro da Intranet o menu mostra só os módulos dela.
-            ? [
+        children: [
+            LfItemRecolherMenu(recolhido: recolhido, aoTocar: aoAlternarMenu),
+            const Padding(padding: EdgeInsets.only(top: 6), child: LfRegra()),
+            if (noEspaco) ...[
+                // Segunda tela (2026-12-14): dentro da Intranet o menu mostra só os módulos dela.
                 _ItemMenu.espaco(
                   rotuloMenu: 'Voltar ao Lifera',
                   icone: Icons.arrow_back,
@@ -506,13 +566,16 @@ class _MenuLateral extends StatelessWidget {
                   ],
               ]
             // Fora dela o menu não tem a Intranet: a entrada é o botão "Intranet" do topo (pedido do Levi, 2026-12-14).
-            : [
+            else ...[
                 for (final (grupo, itens) in grupos)
                   if (grupo != GrupoMenu.intranet) ...[
                     _tituloGrupo(grupo.rotulo, recolhido),
-                    for (final (m, e) in itens) _ItemMenu(modulo: m, estado: e, ativo: m == ativo, recolhido: recolhido),
+                    for (final (m, e) in itens)
+                      if (m != Modulo.inicio || mostraInicioNoMenu(context.sessao))
+                        _ItemMenu(modulo: m, estado: e, ativo: m == ativo, recolhido: recolhido),
                   ],
               ],
+        ],
       ),
     );
   }
