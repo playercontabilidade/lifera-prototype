@@ -1409,7 +1409,8 @@ class SessaoDemo extends ChangeNotifier {
   }
 
   void _avisarTarefa(String pessoaId, String titulo, String caminho) {
-    (_avisosTarefas[pessoaId] ??= []).insert(0, Notificacao(titulo: titulo, quando: 'agora', produto: Produto.intranet, caminho: caminho));
+    // R1: aviso de tarefa acompanha o produto de Tarefas (Ponto Ágil).
+    (_avisosTarefas[pessoaId] ??= []).insert(0, Notificacao(titulo: titulo, quando: 'agora', produto: Produto.pontoAgil, caminho: caminho));
   }
 
   /// Avisos guardados mais os de tarefa atrasada, que vão para o responsável e para o RH.
@@ -1421,7 +1422,7 @@ class SessaoDemo extends ChangeNotifier {
           Notificacao(
             titulo: 'Tarefa atrasada: ${t.titulo} · ${nomeIntegrante(t.pessoaId ?? '')}',
             quando: 'hoje 08:00',
-            produto: Produto.intranet,
+            produto: Produto.pontoAgil, // R1: Tarefas é do Ponto Ágil.
             caminho: '/tarefas/minhas',
           ),
       ...?_avisosTarefas[pessoaId],
