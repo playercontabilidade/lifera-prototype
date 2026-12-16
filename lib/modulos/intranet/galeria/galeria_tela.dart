@@ -4,9 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/acesso/modulo.dart';
 import '../../../core/design_system/lf.dart';
 import '../../../core/sessao/sessao.dart';
-import '../../../dados/exemplos.dart';
 import '../../../dados/modelos.dart';
 import '../inicio/foto_exemplo.dart';
+import 'enviar_fotos_modal.dart';
 
 class GaleriaTela extends StatefulWidget {
   const GaleriaTela({super.key});
@@ -23,27 +23,49 @@ class _GaleriaTelaState extends State<GaleriaTela> {
   Widget build(BuildContext context) {
     final s = context.sessao;
     final gestao = s.perfil == Perfil.rh || s.perfil == Perfil.admin;
-    final albuns = Exemplos.albuns(s.empresa);
-    final cats = <String>{for (final a in albuns) a.categoria}.toList()..sort();
+    final albuns = s.albuns();
+    final cats = <String>{for (final a in albuns) a.categoria}.toList();
     final lista = albuns.where((a) {
       if (_cat != null && a.categoria != _cat) return false;
       if (_busca.isNotEmpty && !a.titulo.toLowerCase().contains(_busca.toLowerCase())) return false;
       return true;
     }).toList();
-    final totalFotos = albuns.fold<int>(0, (n, a) => n + a.fotos.length);
+    final totalFotos = albuns.fold<int>(0, (n, a) => n + s.fotosVisiveis(a).length);
+    final aguardando = s.fotosAguardando();
+    final acaoHeroi = gestao
+        ? LfBotao.claro(rotulo: 'Novo álbum', icone: Icons.create_new_folder_outlined, aoTocar: () => context.go('/galeria/novo'))
+        : LfBotao.claro(rotulo: 'Enviar fotos', icone: Icons.add_photo_alternate_outlined, aoTocar: () => abrirEnviarFotos(context));
 
     return LfPagina(filhos: [
-      LfCabecalhoTela(
-        titulo: 'Galeria',
-        descricao: '${albuns.length} álbuns · $totalFotos fotos dos eventos e das obras',
-        acoes: [
-          LfBotao(
-            rotulo: gestao ? 'Novo álbum' : 'Enviar fotos',
-            icone: Icons.add_photo_alternate_outlined,
-            aoTocar: () => lfAviso(context, gestao ? 'Novo álbum em breve' : 'Fotos enviadas para análise do RH'),
-          ),
-        ],
+      LfHeroi(
+        cor: LfCores.moldura2,
+        icone: Icons.photo_library_outlined,
+        etiqueta: 'Galeria',
+        titulo: '${albuns.length} álbuns · $totalFotos fotos',
+        texto: gestao
+            ? 'Crie álbuns, envie fotos e aprove o que os colaboradores mandam.'
+            : 'Veja os eventos e as obras da empresa. As fotos que você enviar passam pelo RH antes de aparecer.',
+        acao: acaoHeroi,
+        rodape: gestao
+            ? null
+            : Wrap(spacing: 8, children: [
+                LfBotao.claro(
+                  rotulo: 'Minhas fotos',
+                  icone: Icons.photo_camera_back_outlined,
+                  pequeno: true,
+                  aoTocar: () => context.go('/galeria/aprovar'),
+                ),
+              ]),
       ),
+      if (gestao && aguardando.isNotEmpty) ...[
+        const SizedBox(height: LfMedidas.e14),
+        _FaixaRevisar(
+          qtd: aguardando.length,
+          fotos: [for (final f in aguardando.take(4)) f.foto],
+          albunsComFila: {for (final f in aguardando) f.albumId}.length,
+          aoTocar: () => context.go('/galeria/aprovar'),
+        ),
+      ],
       const SizedBox(height: LfMedidas.e14),
       LfAbas<String?>(
         abas: [
@@ -55,28 +77,105 @@ class _GaleriaTelaState extends State<GaleriaTela> {
         direita: LfBusca(dica: 'Buscar álbum', largura: 220, compacta: true, aoMudar: (v) => setState(() => _busca = v)),
       ),
       const SizedBox(height: LfMedidas.e16),
-      LayoutBuilder(builder: (context, c) {
-        final colunas = c.maxWidth >= 1000 ? 3 : c.maxWidth >= 560 ? 2 : 1;
-        final largura = (c.maxWidth - 16 * (colunas - 1)) / colunas;
-        return Wrap(
-          spacing: 16,
-          runSpacing: 16,
-          children: [
-            for (final a in lista) SizedBox(width: largura, child: _CartaoAlbum(album: a)),
+      if (lista.isEmpty)
+        const LfVazio(titulo: 'Nenhum álbum', texto: 'Crie o primeiro álbum para começar.', icone: Icons.photo_library_outlined)
+      else
+        LfGrade(
+          larguraMinima: 320,
+          filhos: [
+            for (final a in lista)
+              _CartaoAlbum(
+                album: a,
+                mostrarAguardando: gestao,
+                aguardando: s.aguardandoNoAlbum(a.id),
+                fotos: s.fotosVisiveis(a),
+              ),
           ],
-        );
-      }),
-      if (!gestao) ...[
-        const SizedBox(height: 14),
-        Text('As fotos que você enviar passam pelo RH antes de aparecer na Galeria.', style: LfTexto.legenda),
-      ],
+        ),
+      const SizedBox(height: LfMedidas.e14),
+      Row(children: [
+        const Icon(Icons.info_outline, size: 14, color: LfCores.textoFraco),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            gestao
+                ? 'Selo âmbar = fotos de colaboradores esperando a sua aprovação.'
+                : 'Foto enviada fica "Aguardando aprovação" até o RH liberar. Você é avisado nos dois casos.',
+            style: LfTexto.legenda,
+          ),
+        ),
+      ]),
     ]);
   }
 }
 
+class _FaixaRevisar extends StatelessWidget {
+  const _FaixaRevisar({
+    required this.qtd,
+    required this.fotos,
+    required this.albunsComFila,
+    required this.aoTocar,
+  });
+  final int qtd;
+  final List<FotoExemplo> fotos;
+  final int albunsComFila;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: LfCores.nota,
+          borderRadius: BorderRadius.circular(LfMedidas.cantoKpi),
+          border: Border.all(color: LfCores.notaBorda),
+        ),
+        // Abaixo de 640 px as miniaturas saem e o botão desce, para o texto não espremer.
+        child: LayoutBuilder(builder: (context, c) {
+          final estreito = c.maxWidth < 640;
+          final texto = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('$qtd fotos aguardando a sua aprovação', style: LfTexto.forte),
+            Text(
+              'Enviadas por colaboradores em $albunsComFila álbun${albunsComFila == 1 ? '' : 's'}',
+              style: LfTexto.rotulo,
+            ),
+          ]);
+          if (estreito) {
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Icon(Icons.pending_actions_outlined, color: LfCores.avisoTexto),
+                const SizedBox(width: 10),
+                Expanded(child: texto),
+              ]),
+              const SizedBox(height: 10),
+              LfBotao(rotulo: 'Revisar $qtd', pequeno: true, expandir: true, aoTocar: aoTocar),
+            ]);
+          }
+          return Row(children: [
+            const Icon(Icons.pending_actions_outlined, color: LfCores.avisoTexto),
+            const SizedBox(width: 10),
+            Expanded(child: texto),
+            for (final f in fotos) ...[
+              SizedBox(width: 40, height: 40, child: ClipRRect(borderRadius: BorderRadius.circular(6), child: FotoExemploImagem(foto: f))),
+              const SizedBox(width: 6),
+            ],
+            const SizedBox(width: 6),
+            LfBotao(rotulo: 'Revisar $qtd', pequeno: true, aoTocar: aoTocar),
+          ]);
+        }),
+      );
+}
+
 class _CartaoAlbum extends StatefulWidget {
-  const _CartaoAlbum({required this.album});
+  const _CartaoAlbum({
+    required this.album,
+    required this.mostrarAguardando,
+    required this.aguardando,
+    required this.fotos,
+  });
   final Album album;
+  final bool mostrarAguardando;
+  final int aguardando;
+  final List<FotoExemplo> fotos;
 
   @override
   State<_CartaoAlbum> createState() => _CartaoAlbumState();
@@ -88,15 +187,7 @@ class _CartaoAlbumState extends State<_CartaoAlbum> {
   @override
   Widget build(BuildContext context) {
     final a = widget.album;
-    Evento? evento;
-    if (a.eventoId != null) {
-      for (final e in Exemplos.eventos()) {
-        if (e.id == a.eventoId) {
-          evento = e;
-          break;
-        }
-      }
-    }
+    final fotos = widget.fotos;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _sobre = true),
@@ -115,26 +206,32 @@ class _CartaoAlbumState extends State<_CartaoAlbum> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             AspectRatio(
               aspectRatio: 16 / 10,
-              child: Row(children: [
-                Expanded(flex: 2, child: FotoExemploImagem(foto: a.fotos[0])),
-                const SizedBox(width: 2),
-                Expanded(
-                  child: Column(children: [
-                    Expanded(child: FotoExemploImagem(foto: a.fotos[1 % a.fotos.length])),
-                    const SizedBox(height: 2),
+              child: Stack(fit: StackFit.expand, children: [
+                if (fotos.isEmpty)
+                  ColoredBox(color: LfCores.superficie2, child: Icon(Icons.photo_library_outlined, color: LfCores.textoFraco))
+                else
+                  Row(children: [
+                    Expanded(flex: 2, child: FotoExemploImagem(foto: fotos[0])),
+                    const SizedBox(width: 2),
                     Expanded(
-                      child: Stack(fit: StackFit.expand, children: [
-                        FotoExemploImagem(foto: a.fotos[2 % a.fotos.length]),
-                        if (a.fotos.length > 3)
-                          Container(
-                            color: LfCores.barreira,
-                            alignment: Alignment.center,
-                            child: Text('+${a.fotos.length - 3}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
-                          ),
+                      child: Column(children: [
+                        Expanded(child: FotoExemploImagem(foto: fotos[1 % fotos.length])),
+                        const SizedBox(height: 2),
+                        Expanded(child: FotoExemploImagem(foto: fotos[2 % fotos.length])),
                       ]),
                     ),
                   ]),
-                ),
+                if (widget.mostrarAguardando && widget.aguardando > 0)
+                  Positioned(
+                    right: 8,
+                    top: 8,
+                    child: LfSelo(
+                      icone: Icons.pending_actions_outlined,
+                      texto: '${widget.aguardando} aguardando',
+                      cor: LfCores.avisoTexto,
+                      fundo: LfCores.nota,
+                    ),
+                  ),
               ]),
             ),
             Padding(
@@ -142,12 +239,13 @@ class _CartaoAlbumState extends State<_CartaoAlbum> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(a.titulo, style: LfTexto.forte, maxLines: 1, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 2),
-                Text('${a.quando} · ${a.fotos.length} fotos', style: LfTexto.rotulo),
+                Text('${a.quando} · ${fotos.length} fotos', style: LfTexto.rotulo),
                 const SizedBox(height: 8),
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   LfSelo(texto: a.categoria),
-                  if (evento != null)
+                  if (a.eventoId != null)
                     const LfSelo(icone: Icons.event_outlined, texto: 'Evento da Agenda', cor: LfCores.primaria, fundo: LfCores.primaria50),
+                  if (a.rascunho) const LfSelo(texto: 'Rascunho', cor: LfCores.avisoTexto, fundo: LfCores.nota),
                 ]),
               ]),
             ),

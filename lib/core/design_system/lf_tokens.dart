@@ -9,6 +9,9 @@ abstract final class LfCores {
   static const primaria50 = Color(0xFFEAF0FA);
   static const primaria100 = Color(0xFFD3E0F5);
 
+  /// Halo do campo com foco (`primaria2` com 15%), o `--foco` do tema do Ponto Ágil. Desde a C8.
+  static const foco = Color(0x264A72C2);
+
   static const secundaria = Color(0xFF1F9D55);
   static const secundariaTexto = Color(0xFF15803D);
   static const secundaria50 = Color(0xFFE8F5EC);
@@ -84,16 +87,27 @@ abstract final class LfMedidas {
   static const e16 = 16.0;
   static const e20 = 20.0;
   static const e24 = 24.0;
+  static const e32 = 32.0;
 
   static const topoDesktop = 60.0;
   static const topoCompacto = 56.0;
   static const menuLargura = 228.0;
   static const menuRecolhido = 64.0;
   static const barraInferior = 64.0;
+
+  /// Largura de texto corrido (corpo do comunicado). A página em si não tem teto.
+  static const leitura = 680.0;
+
+  /// Em tela larga o painel lateral cresce este tanto, até [painelTeto].
+  static const painelExtra = 60.0;
+  static const painelTeto = 440.0;
+
+  @Deprecated('C6: a página usa a largura toda. Não use.')
   static const conteudoMax = 1280.0;
 
   static const pontoCelular = 768.0;
   static const pontoDesktop = 1024.0;
+  static const pontoLargo = 1600.0;
 }
 
 /// Tamanhos de texto (fonte DM Sans no tema).

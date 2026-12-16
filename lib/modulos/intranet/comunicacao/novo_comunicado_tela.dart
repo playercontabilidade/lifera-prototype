@@ -59,7 +59,7 @@ class _NovoComunicadoTelaState extends State<NovoComunicadoTela> {
     return t.length <= 140 ? t : '${t.substring(0, 139).trimRight()}…';
   }
 
-  void _publicar() {
+  void _publicar({bool rascunho = false}) {
     if (!(_chave.currentState?.validate() ?? false)) return;
     final s = context.sessao;
     final titulo = _titulo.text.trim();
@@ -67,7 +67,7 @@ class _NovoComunicadoTelaState extends State<NovoComunicadoTela> {
     final opcoes = _opcoes(s, _tipo);
     final valor = _valor != null && opcoes.contains(_valor) ? _valor : (opcoes.isEmpty ? null : opcoes.first);
     final publico = _tipo == TipoPublico.todos || valor == null ? const Publico.todos() : Publico(_tipo, valor);
-    s.publicar(Comunicado(
+    final c = Comunicado(
       id: 'n${DateTime.now().millisecondsSinceEpoch}',
       titulo: titulo,
       resumo: _resumoDe(conteudo),
@@ -78,7 +78,15 @@ class _NovoComunicadoTelaState extends State<NovoComunicadoTela> {
       publico: publico,
       fixado: _fixar,
       exigeConfirmacao: _confirmar,
-    ));
+    );
+    if (rascunho) {
+      // V9: rascunho fica em Gerenciar comunicados › Rascunhos.
+      s.salvarRascunhoComunicado(c);
+      lfAviso(context, 'Rascunho salvo');
+      context.go('/comunicacao/gerir');
+      return;
+    }
+    s.publicar(c);
     lfAviso(context, 'Comunicado publicado');
     context.go('/comunicacao');
   }
@@ -103,8 +111,8 @@ class _NovoComunicadoTelaState extends State<NovoComunicadoTela> {
       key: _chave,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const LfTituloGrupo.espaco(),
-        _Bloco(
-          n: 1,
+        LfBlocoNumerado(
+          numero: 1,
           titulo: 'O que você quer comunicar',
           filho: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             LfCampo(
@@ -138,8 +146,8 @@ class _NovoComunicadoTelaState extends State<NovoComunicadoTela> {
           ]),
         ),
         const SizedBox(height: LfMedidas.e16),
-        _Bloco(
-          n: 2,
+        LfBlocoNumerado(
+          numero: 2,
           titulo: 'Para quem',
           filho: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Wrap(spacing: 12, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.end, children: [
@@ -189,8 +197,8 @@ class _NovoComunicadoTelaState extends State<NovoComunicadoTela> {
           ]),
         ),
         const SizedBox(height: LfMedidas.e16),
-        _Bloco(
-          n: 3,
+        LfBlocoNumerado(
+          numero: 3,
           titulo: 'Opções',
           filho: Column(children: [
             _Opcao(
@@ -243,9 +251,9 @@ class _NovoComunicadoTelaState extends State<NovoComunicadoTela> {
           Row(children: [
             Expanded(
               child: LfBotao.contorno(
-                rotulo: 'Cancelar',
+                rotulo: 'Salvar rascunho',
                 expandir: true,
-                aoTocar: () => context.go('/comunicacao'),
+                aoTocar: () => _publicar(rascunho: true),
               ),
             ),
             const SizedBox(width: 8),
@@ -282,38 +290,6 @@ class _NovoComunicadoTelaState extends State<NovoComunicadoTela> {
       LfLayoutLateral(principal: formulario, lateral: previa, larguraLateral: 400),
     ]);
   }
-}
-
-class _Bloco extends StatelessWidget {
-  const _Bloco({required this.n, required this.titulo, required this.filho});
-  final int n;
-  final String titulo;
-  final Widget filho;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          color: LfCores.superficie,
-          borderRadius: BorderRadius.circular(LfMedidas.cantoKpi),
-          border: Border.all(color: LfCores.borda),
-        ),
-        padding: const EdgeInsets.all(18),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Container(
-              width: 24,
-              height: 24,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(color: LfCores.primaria, shape: BoxShape.circle),
-              child: Text('$n', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
-            ),
-            const SizedBox(width: 10),
-            Text(titulo, style: LfTexto.tituloCartao),
-          ]),
-          const SizedBox(height: 14),
-          filho,
-        ]),
-      );
 }
 
 class _Categoria extends StatelessWidget {

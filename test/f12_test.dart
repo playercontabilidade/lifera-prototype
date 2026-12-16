@@ -22,7 +22,8 @@ void main() {
   test('(b) Rede Vida + Admin: Intranet com cadeado', () {
     final s = SessaoDemo(empresa: Exemplos.redeVida, perfil: Perfil.admin);
     final intranet = itensDoMenu(s).firstWhere((g) => g.$1 == GrupoMenu.intranet).$2;
-    expect(intranet.length, 8);
+    // +1 item na Intranet com a V2 (Publicações).
+    expect(intranet.length, 9);
     expect(intranet.every((i) => i.$2 == EstadoAcesso.bloqueado), isTrue);
   });
 
@@ -48,12 +49,13 @@ void main() {
     expect(Modulo.values.any((m) => m.produto == Produto.intranet && s.liberado(m)), isTrue);
   });
 
-  testWidgets('(e) Horizonte Admin: Módulos contratados mostra Intranet: 8 de 8', (tester) async {
+  testWidgets('(e) Horizonte Admin: Módulos contratados mostra Intranet: 10 de 10', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1440, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final s = SessaoDemo(empresa: Exemplos.construtora, perfil: Perfil.admin);
     await tester.pumpWidget(LiferaApp(sessao: s, inicial: '/admin/modulos'));
     await tester.pumpAndSettle();
-    expect(find.text('Intranet: 8 de 8'), findsOneWidget);
+    // +1 com a V2 (Publicações) e +1 com a V10 (Administração › Intranet, produto Intranet).
+    expect(find.text('Intranet: 10 de 10'), findsOneWidget);
   });
 }

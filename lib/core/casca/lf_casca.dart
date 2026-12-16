@@ -26,6 +26,22 @@ List<(Modulo, EstadoAcesso)> _itens(SessaoDemo s, GrupoMenu g) => [
         if (m.grupo == g && s.estado(m) != EstadoAcesso.oculto) (m, s.estado(m)),
     ];
 
+/// Segunda tela (2026-12-14): a Intranet tem espaço próprio, com menu próprio.
+/// Vale quando o módulo aberto é do grupo Intranet.
+bool noEspacoIntranet(Modulo? ativo) => ativo?.grupo == GrupoMenu.intranet;
+
+/// Para onde o item "Intranet" do menu leva: o primeiro módulo da Intranet que a pessoa vê.
+(Modulo, EstadoAcesso)? entradaIntranet(SessaoDemo s) {
+  final itens = _itens(s, GrupoMenu.intranet);
+  return itens.isEmpty ? null : itens.first;
+}
+
+/// Pendências da Intranet somadas, para o contador do item "Intranet" (C9).
+int pendenciasIntranet(SessaoDemo s) => [
+      for (final (m, e) in _itens(s, GrupoMenu.intranet))
+        if (e != EstadoAcesso.bloqueado) s.pendenciasDoMenu(m),
+    ].fold(0, (a, b) => a + b);
+
 Modulo? moduloAtivo(String caminho) {
   if (caminho.startsWith('/conheca/')) return Modulo.porSlug(caminho.substring(9));
   return Modulo.doCaminho(caminho);
@@ -63,7 +79,7 @@ class LfCasca extends StatelessWidget {
           body: Column(
             children: [
               const _BarraCenario(),
-              const _Topo(compacto: true),
+              _Topo(compacto: true, ativo: ativo),
               Expanded(child: child),
             ],
           ),
@@ -78,7 +94,7 @@ class LfCasca extends StatelessWidget {
         body: Column(
           children: [
             const _BarraCenario(),
-            _Topo(compacto: recolhido),
+            _Topo(compacto: recolhido, ativo: ativo),
             Expanded(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -102,14 +118,66 @@ class _BarraCenario extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.sessao;
+    final celular = MediaQuery.sizeOf(context).width < LfMedidas.pontoCelular;
+    const decoracao = BoxDecoration(
+      color: LfCores.nota,
+      border: Border(bottom: BorderSide(color: LfCores.notaBorda)),
+    );
+    // Celular (C10): sem rolagem e sem os rótulos; os dois seletores dividem a largura (3 e 2).
+    if (celular) {
+      return Container(
+        height: 40,
+        width: double.infinity,
+        alignment: Alignment.centerLeft,
+        decoration: decoracao,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(
+          children: [
+            const Tooltip(
+              message: 'Demonstração',
+              child: Icon(Icons.science_outlined, size: 16, color: LfCores.avisoTexto),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              flex: 3,
+              child: Semantics(
+                label: 'Empresa da demonstração',
+                child: LfSelecao<Empresa>(
+                  valor: s.empresa,
+                  opcoes: Exemplos.empresas,
+                  rotuloDe: (e) => e.nome,
+                  aoMudar: s.trocarEmpresa,
+                  compacto: true,
+                  escuro: true,
+                  largura: double.infinity,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              flex: 2,
+              child: Semantics(
+                label: 'Perfil da demonstração',
+                child: LfSelecao<Perfil>(
+                  valor: s.perfil,
+                  opcoes: Perfil.values,
+                  rotuloDe: (p) => p.rotulo,
+                  aoMudar: s.trocarPerfil,
+                  compacto: true,
+                  escuro: true,
+                  largura: double.infinity,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Container(
       height: 40,
       width: double.infinity,
       alignment: Alignment.centerLeft,
-      decoration: const BoxDecoration(
-        color: LfCores.nota,
-        border: Border(bottom: BorderSide(color: LfCores.notaBorda)),
-      ),
+      decoration: decoracao,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -149,21 +217,25 @@ class _BarraCenario extends StatelessWidget {
 
 // Topo ------------------------------------------------------------------------
 class _Topo extends StatelessWidget {
-  const _Topo({required this.compacto});
+  const _Topo({required this.compacto, required this.ativo});
 
   final bool compacto;
+  final Modulo? ativo;
 
   @override
   Widget build(BuildContext context) {
     final s = context.sessao;
     final celular = MediaQuery.sizeOf(context).width < LfMedidas.pontoCelular;
     final recolhido = !celular && MediaQuery.sizeOf(context).width < LfMedidas.pontoDesktop;
-    final naoLidas = Exemplos.notificacoes(s.empresa, s.perfil).where((n) => !n.lida).length;
+    final naoLidas = s.notificacoes.where((n) => !n.lida).length;
     // Evita aviso de constante só declarada (spec T1 pede as 4 cores do topo).
     assert(_fileteAntigo.a >= 0);
     return Container(
       height: compacto ? LfMedidas.topoCompacto : LfMedidas.topoDesktop,
-      color: LfCores.moldura,
+      // Pedido do Levi (2026-11-30): degradê do azul-escuro (moldura) para o azul do sistema.
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(colors: [LfCores.moldura, LfCores.moldura2, LfCores.primaria], stops: [0, 0.45, 1]),
+      ),
       child: Row(
         children: [
           _Marca(recolhido: recolhido, celular: celular),
@@ -176,6 +248,8 @@ class _Topo extends StatelessWidget {
             ),
           const Spacer(),
           if (celular) LfBotaoIcone(icone: Icons.search, dica: 'Buscar', cor: Colors.white, aoTocar: () => abrirBuscaGlobal(context)),
+          // Entrada do espaço da Intranet, ao lado da Ajuda (pedido do Levi, 2026-12-14). No celular fica de fora.
+          if (!celular && entradaIntranet(s) != null) _BotaoIntranet(compacto: recolhido, ativo: noEspacoIntranet(ativo)),
           if (!celular)
             LfBotaoIcone(
               icone: Icons.help_outline,
@@ -193,6 +267,59 @@ class _Topo extends StatelessWidget {
           const SizedBox(width: 8),
           _Usuario(mostrarNome: !compacto),
         ],
+      ),
+    );
+  }
+}
+
+/// Botão "Intranet" do topo: abre o espaço da Intranet (menu próprio). Sem Intranet contratada, leva ao "Conheça".
+class _BotaoIntranet extends StatelessWidget {
+  const _BotaoIntranet({required this.compacto, required this.ativo});
+
+  final bool compacto;
+  final bool ativo;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.sessao;
+    final entrada = entradaIntranet(s)!;
+    final bloqueado = entrada.$2 == EstadoAcesso.bloqueado;
+    final qtd = bloqueado ? 0 : pendenciasIntranet(s);
+    void abrir() => abrirModulo(context, entrada.$1, entrada.$2);
+    if (compacto) {
+      return LfBotaoIcone(icone: Icons.hub_outlined, dica: bloqueado ? 'Intranet (não contratada)' : 'Intranet', cor: Colors.white, selo: qtd, aoTocar: abrir);
+    }
+    final pend = qtd == 1 ? '1 pendente' : '$qtd pendentes';
+    return Semantics(
+      button: true,
+      selected: ativo,
+      label: bloqueado ? 'Intranet, não contratada' : (qtd > 0 ? 'Intranet, $pend' : 'Intranet'),
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.only(right: 4),
+        child: InkWell(
+          onTap: abrir,
+          borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa),
+          child: Container(
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: ativo ? _bordaBusca : _brancoBusca,
+              borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa),
+              border: Border.all(color: ativo ? _bordaAtalho : _bordaBusca),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.hub_outlined, size: 18, color: Colors.white),
+                const SizedBox(width: 8),
+                const Text('Intranet', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+                if (qtd > 0) ...[const SizedBox(width: 8), LfQtd(qtd: qtd)],
+                if (bloqueado) ...[const SizedBox(width: 6), const Icon(Icons.lock_outline, size: 14, color: LfCores.molduraTexto)],
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -353,6 +480,7 @@ class _MenuLateral extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final grupos = itensDoMenu(context.sessao);
+    final noEspaco = noEspacoIntranet(ativo);
     return Container(
       width: recolhido ? LfMedidas.menuRecolhido : LfMedidas.menuLargura,
       decoration: const BoxDecoration(
@@ -361,33 +489,71 @@ class _MenuLateral extends StatelessWidget {
       ),
       child: ListView(
         padding: EdgeInsets.fromLTRB(recolhido ? 10 : 12, 12, recolhido ? 10 : 12, 16),
-        children: [
-          for (final (grupo, itens) in grupos) ...[
-            if (grupo.rotulo.isNotEmpty)
-              recolhido
-                  ? const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: LfRegra())
-                  : Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 18, 10, 6),
-                      child: Text(
-                        grupo.rotulo.toUpperCase(),
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: LfCores.texto2),
-                      ),
-                    ),
-            for (final (m, e) in itens) _ItemMenu(modulo: m, estado: e, ativo: m == ativo, recolhido: recolhido),
-          ],
-        ],
+        children: noEspaco
+            // Segunda tela (2026-12-14): dentro da Intranet o menu mostra só os módulos dela.
+            ? [
+                _ItemMenu.espaco(
+                  rotuloMenu: 'Voltar ao Lifera',
+                  icone: Icons.arrow_back,
+                  estado: EstadoAcesso.liberado,
+                  recolhido: recolhido,
+                  aoTocar: () => context.go('/inicio'),
+                ),
+                for (final (grupo, itens) in grupos)
+                  if (grupo == GrupoMenu.intranet) ...[
+                    _tituloGrupo(grupo.rotulo, recolhido),
+                    for (final (m, e) in itens) _ItemMenu(modulo: m, estado: e, ativo: m == ativo, recolhido: recolhido),
+                  ],
+              ]
+            // Fora dela o menu não tem a Intranet: a entrada é o botão "Intranet" do topo (pedido do Levi, 2026-12-14).
+            : [
+                for (final (grupo, itens) in grupos)
+                  if (grupo != GrupoMenu.intranet) ...[
+                    _tituloGrupo(grupo.rotulo, recolhido),
+                    for (final (m, e) in itens) _ItemMenu(modulo: m, estado: e, ativo: m == ativo, recolhido: recolhido),
+                  ],
+              ],
       ),
     );
+  }
+
+  Widget _tituloGrupo(String rotulo, bool recolhido) {
+    if (rotulo.isEmpty) return const SizedBox.shrink();
+    return recolhido
+        ? const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: LfRegra())
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(10, 18, 10, 6),
+            child: Text(
+              rotulo.toUpperCase(),
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: LfCores.texto2),
+            ),
+          );
   }
 }
 
 class _ItemMenu extends StatefulWidget {
-  const _ItemMenu({required this.modulo, required this.estado, required this.ativo, required this.recolhido});
+  const _ItemMenu({required this.modulo, required this.estado, required this.ativo, required this.recolhido})
+      : rotuloMenu = null,
+        icone = null,
+        aoTocar = null;
 
-  final Modulo modulo;
+  /// Item que não é um módulo ("Voltar ao Lifera", dentro do espaço da Intranet).
+  const _ItemMenu.espaco({
+    required this.rotuloMenu,
+    required this.icone,
+    required this.estado,
+    required this.recolhido,
+    required this.aoTocar,
+  })  : modulo = null,
+        ativo = false;
+
+  final Modulo? modulo;
   final EstadoAcesso estado;
   final bool ativo;
   final bool recolhido;
+  final String? rotuloMenu;
+  final IconData? icone;
+  final VoidCallback? aoTocar;
 
   @override
   State<_ItemMenu> createState() => _ItemMenuState();
@@ -398,50 +564,76 @@ class _ItemMenuState extends State<_ItemMenu> {
 
   @override
   Widget build(BuildContext context) {
-    final bloqueado = widget.estado == EstadoAcesso.bloqueado;
+    final w = widget;
+    final bloqueado = w.estado == EstadoAcesso.bloqueado;
+    final qtd = bloqueado || w.modulo == null ? 0 : context.sessao.pendenciasDoMenu(w.modulo!);
+    final rotuloCompleto = w.rotuloMenu ?? w.modulo!.rotulo;
     final corTexto = widget.ativo ? Colors.white : (bloqueado ? LfCores.texto2 : LfCores.texto);
     final corIcone = widget.ativo ? Colors.white : (bloqueado ? LfCores.texto2 : LfCores.primaria);
+    final icone = Icon(w.icone ?? w.modulo!.icone, size: 18, color: corIcone);
     final item = MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _sobre = true),
       onExit: (_) => setState(() => _sobre = false),
       child: GestureDetector(
-        onTap: () => abrirModulo(context, widget.modulo, widget.estado),
+        onTap: w.aoTocar ?? () => abrirModulo(context, w.modulo!, w.estado),
+        // C9: altura mínima 36 com folga 6, rótulo em até 2 linhas (o contador nunca vira "…").
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 120),
-          height: LfMedidas.itemMenu,
+          constraints: const BoxConstraints(minHeight: LfMedidas.itemMenu),
           margin: const EdgeInsets.only(bottom: 2),
-          padding: EdgeInsets.symmetric(horizontal: widget.recolhido ? 0 : 10),
+          padding: EdgeInsets.symmetric(horizontal: widget.recolhido ? 0 : 10, vertical: widget.recolhido ? 0 : 6),
           decoration: BoxDecoration(
             color: widget.ativo ? LfCores.primaria : (_sobre ? LfCores.primaria50 : Colors.transparent),
             borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa),
           ),
-          child: Row(
-            mainAxisAlignment: widget.recolhido ? MainAxisAlignment.center : MainAxisAlignment.start,
-            children: [
-              Icon(widget.modulo.icone, size: 18, color: corIcone),
-              if (!widget.recolhido) ...[
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    widget.modulo.rotuloMenu,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13.5, fontWeight: widget.ativo ? FontWeight.w600 : FontWeight.w500, color: corTexto),
-                  ),
+          child: widget.recolhido
+              ? SizedBox(
+                  height: LfMedidas.itemMenu,
+                  child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                    icone,
+                    if (qtd > 0) Positioned(top: 2, right: 2, child: LfQtd(qtd: qtd, ativo: widget.ativo, compacto: true)),
+                  ]),
+                )
+              : Row(
+                  children: [
+                    icone,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        w.rotuloMenu ?? w.modulo!.rotuloMenu,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          height: 1.25,
+                          fontWeight: widget.ativo ? FontWeight.w600 : FontWeight.w500,
+                          color: corTexto,
+                        ),
+                      ),
+                    ),
+                    if (qtd > 0) ...[
+                      const SizedBox(width: 8),
+                      LfQtd(qtd: qtd, ativo: widget.ativo),
+                    ],
+                    if (bloqueado) Icon(Icons.lock_outline, size: 14, color: widget.ativo ? Colors.white : LfCores.texto2, semanticLabel: 'Não contratado'),
+                  ],
                 ),
-                if (bloqueado) Icon(Icons.lock_outline, size: 14, color: widget.ativo ? Colors.white : LfCores.texto2, semanticLabel: 'Não contratado'),
-              ],
-            ],
-          ),
         ),
       ),
     );
+    final pend = qtd == 1 ? '1 pendente' : '$qtd pendentes';
+    final rotulo = bloqueado ? '$rotuloCompleto, não contratado' : (qtd > 0 ? '$rotuloCompleto, $pend' : rotuloCompleto);
     return Semantics(
       button: true,
       selected: widget.ativo,
-      label: bloqueado ? '${widget.modulo.rotulo}, não contratado' : widget.modulo.rotulo,
+      label: rotulo,
+      excludeSemantics: true,
       child: widget.recolhido
-          ? Tooltip(message: bloqueado ? '${widget.modulo.rotulo} (não contratado)' : widget.modulo.rotulo, child: item)
+          ? Tooltip(
+              message: bloqueado ? '$rotuloCompleto (não contratado)' : (qtd > 0 ? '$rotuloCompleto · ${LfQtd.texto(qtd)}' : rotuloCompleto),
+              child: item,
+            )
           : item,
     );
   }
@@ -463,18 +655,22 @@ class _BarraInferior extends StatelessWidget {
         break;
       }
     }
-    final itens = <(String, IconData, bool, VoidCallback)>[
-      ('Início', Icons.home_outlined, ativo == Modulo.inicio, () => context.go('/inicio')),
+    var qtdPonto = 0;
+    for (final m in Modulo.values) {
+      if (m.grupo == GrupoMenu.ponto) qtdPonto += s.pendenciasDoMenu(m);
+    }
+    final itens = <(String, IconData, bool, VoidCallback, int)>[
+      ('Início', Icons.home_outlined, ativo == Modulo.inicio, () => context.go('/inicio'), 0),
       if (s.estado(Modulo.comunicacao) != EstadoAcesso.oculto)
         ('Comunicação', Icons.campaign_outlined, ativo == Modulo.comunicacao,
-            () => abrirModulo(context, Modulo.comunicacao, s.estado(Modulo.comunicacao))),
+            () => abrirModulo(context, Modulo.comunicacao, s.estado(Modulo.comunicacao)), s.pendenciasDoMenu(Modulo.comunicacao)),
       if (primeiroPonto != null)
         ('Ponto', Icons.schedule_outlined, ativo?.grupo == GrupoMenu.ponto,
-            () => abrirModulo(context, primeiroPonto!.$1, primeiroPonto.$2)),
+            () => abrirModulo(context, primeiroPonto!.$1, primeiroPonto.$2), qtdPonto),
       if (s.estado(Modulo.diretorio) != EstadoAcesso.oculto)
         ('Diretório', Icons.people_alt_outlined, ativo == Modulo.diretorio,
-            () => abrirModulo(context, Modulo.diretorio, s.estado(Modulo.diretorio))),
-      ('Mais', Icons.menu, false, () => _abrirMais(context)),
+            () => abrirModulo(context, Modulo.diretorio, s.estado(Modulo.diretorio)), 0),
+      ('Mais', Icons.menu, false, () => _abrirMais(context), 0),
     ];
     return Container(
       height: LfMedidas.barraInferior + MediaQuery.paddingOf(context).bottom,
@@ -485,12 +681,13 @@ class _BarraInferior extends StatelessWidget {
       ),
       child: Row(
         children: [
-          for (final (rotulo, icone, sel, tocar) in itens)
+          for (final (rotulo, icone, sel, tocar, qtd) in itens)
             Expanded(
               child: Semantics(
                 button: true,
                 selected: sel,
-                label: rotulo,
+                label: qtd > 0 ? '$rotulo, ${qtd == 1 ? '1 pendente' : '$qtd pendentes'}' : rotulo,
+                excludeSemantics: true,
                 child: InkWell(
                   onTap: tocar,
                   child: Column(
@@ -503,7 +700,10 @@ class _BarraInferior extends StatelessWidget {
                           color: sel ? LfCores.primaria50 : Colors.transparent,
                           borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa),
                         ),
-                        child: Icon(icone, size: 20, color: sel ? LfCores.primaria : LfCores.texto2),
+                        child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                          Icon(icone, size: 20, color: sel ? LfCores.primaria : LfCores.texto2),
+                          if (qtd > 0) Positioned(top: -4, right: 2, child: LfQtd(qtd: qtd, compacto: true)),
+                        ]),
                       ),
                       const SizedBox(height: 3),
                       Text(rotulo,

@@ -85,7 +85,7 @@ class LfVazio extends StatelessWidget {
   }
 }
 
-/// Área de conteúdo da tela: rolagem, padding responsivo, largura máxima 1280.
+/// Área de conteúdo da tela: rolagem e padding responsivo, na largura toda.
 class LfPagina extends StatelessWidget {
   const LfPagina({super.key, required this.filhos});
 
@@ -93,22 +93,20 @@ class LfPagina extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final largura = MediaQuery.sizeOf(context).width;
-    final pad = largura < LfMedidas.pontoCelular
-        ? LfMedidas.e16
-        : largura < LfMedidas.pontoDesktop
-            ? LfMedidas.e20
-            : LfMedidas.e24;
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(pad),
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: LfMedidas.conteudoMax),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: filhos),
-        ),
-      ),
-    );
+    return LayoutBuilder(builder: (context, caixa) {
+      final largura = caixa.maxWidth;
+      final pad = largura < LfMedidas.pontoCelular
+          ? LfMedidas.e16
+          : largura < LfMedidas.pontoDesktop
+              ? LfMedidas.e20
+              : largura < LfMedidas.pontoLargo
+                  ? LfMedidas.e24
+                  : LfMedidas.e32;
+      return SingleChildScrollView(
+        padding: EdgeInsets.all(pad),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: filhos),
+      );
+    });
   }
 }
 

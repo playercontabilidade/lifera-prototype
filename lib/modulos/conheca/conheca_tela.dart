@@ -29,37 +29,33 @@ class ConhecaTela extends StatelessWidget {
 
     final principal = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const LfTituloGrupo('O que você ganha'),
-      LayoutBuilder(builder: (context, c) {
-        final colunas = c.maxWidth >= 640 ? 2 : 1;
-        final largura = (c.maxWidth - 12 * (colunas - 1)) / colunas;
-        return Wrap(spacing: 12, runSpacing: 12, children: [
+      LfGrade(
+        larguraMinima: 300,
+        filhos: [
           for (final (i, b) in m.beneficios.indexed)
-            SizedBox(
-              width: largura,
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: LfCores.superficie,
-                  borderRadius: BorderRadius.circular(LfMedidas.cantoKpi),
-                  border: Border.all(color: LfCores.borda),
-                ),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: LfCores.primaria50,
-                      borderRadius: BorderRadius.circular(LfMedidas.cantoKpi),
-                    ),
-                    child: Icon(_iconesBeneficio[i % _iconesBeneficio.length], color: LfCores.primaria, size: 22),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(child: Padding(padding: const EdgeInsets.only(top: 9), child: Text(b, style: LfTexto.forte))),
-                ]),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: LfCores.superficie,
+                borderRadius: BorderRadius.circular(LfMedidas.cantoKpi),
+                border: Border.all(color: LfCores.borda),
               ),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: LfCores.primaria50,
+                    borderRadius: BorderRadius.circular(LfMedidas.cantoKpi),
+                  ),
+                  child: Icon(_iconesBeneficio[i % _iconesBeneficio.length], color: LfCores.primaria, size: 22),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Padding(padding: const EdgeInsets.only(top: 9), child: Text(b, style: LfTexto.forte))),
+              ]),
             ),
-        ]);
-      }),
+        ],
+      ),
       const LfTituloGrupo('Como funciona', topo: 22),
       Container(
         decoration: BoxDecoration(

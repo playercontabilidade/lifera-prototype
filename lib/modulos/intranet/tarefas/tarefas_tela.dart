@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/acesso/modulo.dart';
 import '../../../core/design_system/lf.dart';
 import '../../../core/sessao/sessao.dart';
-import '../../../dados/exemplos.dart';
+import '../../../core/util/formatos.dart';
 import '../../../dados/modelos.dart';
+import 'minhas_tarefas_tela.dart';
+import 'tarefa_modais.dart';
 
 class TarefasTela extends StatefulWidget {
   const TarefasTela({super.key});
@@ -21,77 +24,85 @@ class _TarefasTelaState extends State<TarefasTela> {
   Widget build(BuildContext context) {
     final s = context.sessao;
     final gestao = s.perfil != Perfil.colaborador;
-    final integracao = Exemplos.emIntegracao(s.empresa);
-    final pessoaId = gestao ? integracao[_novoIdx].$1 : (integracao.any((x) => x.$1 == s.eu.id) ? s.eu.id : integracao[1].$1);
-    final pessoa = s.pessoa(pessoaId)!;
+    // Colaborador só vê as próprias tarefas (V7), nunca o checklist de outra pessoa.
+    if (!gestao) return const MinhasTarefasTela();
+    final integracao = s.pessoasEmIntegracao();
+    if (_novoIdx >= integracao.length) _novoIdx = integracao.length - 1;
+    final pessoaId = integracao[_novoIdx];
+    final nome = s.nomeIntegrante(pessoaId);
     final tarefas = s.tarefasIntegracao(pessoaId);
-    final visiveis = gestao ? tarefas : tarefas.where((t) => t.doIntegrante || s.statusTarefa(t.id, padrao: t.status) != StatusTarefa.feito).toList();
-    final feitas = tarefas.where((t) => s.statusTarefa(t.id, padrao: t.status) == StatusTarefa.feito).length;
-    final atrasadas = tarefas.where((t) => t.atrasada && s.statusTarefa(t.id, padrao: t.status) != StatusTarefa.feito).length;
+    final visiveis = tarefas;
+    final feitas = tarefas.where((t) => t.feita).length;
+    final atrasadas = tarefas.where((t) => t.atrasada).length;
+    final concluida = s.integracaoConcluida(pessoaId);
+    final entrada = s.entradaDe(pessoaId);
+    final rhOuAdmin = s.perfil == Perfil.rh || s.perfil == Perfil.admin;
 
     final conteudo = _quadro && gestao
         ? _QuadroTarefas(tarefas: visiveis, onChange: () => setState(() {}))
         : _ListaTarefas(tarefas: visiveis, gestao: gestao, pessoaId: pessoaId, onChange: () => setState(() {}));
 
     final lateral = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (!_quadro || !gestao) const LfTituloGrupo.espaco(),
-      if (gestao)
-        LfCartao(
-          titulo: 'Pessoas em integração',
-          descricao: 'Toque para ver o checklist',
-          icone: Icons.group_add_outlined,
-          semPadding: true,
-          filho: Column(children: [
-            for (final (i, item) in integracao.indexed) ...[
-              if (i > 0) const LfRegra(),
-              InkWell(
+      if (!_quadro) const LfTituloGrupo.espaco(),
+      LfCartao(
+        titulo: 'Pessoas em integração',
+        descricao: 'Toque para ver o checklist',
+        icone: Icons.group_add_outlined,
+        semPadding: true,
+        filho: Column(children: [
+          for (final (i, id) in integracao.indexed) ...[
+            if (i > 0) const LfRegra(),
+            Builder(builder: (context) {
+              final p = s.progressoDe(id);
+              return InkWell(
                 onTap: () => setState(() => _novoIdx = i),
                 child: Container(
                   color: i == _novoIdx ? LfCores.primaria50 : null,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   child: Row(children: [
-                    LfAvatar(id: item.$1, nome: s.pessoa(item.$1)!.nome, tamanho: 34),
+                    LfAvatar(id: id, nome: s.nomeIntegrante(id), tamanho: 34),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(s.pessoa(item.$1)!.nome, style: LfTexto.forte),
+                        Text(s.nomeIntegrante(id), style: LfTexto.forte),
                         const SizedBox(height: 4),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(3),
                           child: LinearProgressIndicator(
-                            value: (i == _novoIdx ? feitas : item.$2) / tarefas.length,
+                            value: p.total == 0 ? 0 : p.feitas / p.total,
                             minHeight: 6,
                             backgroundColor: LfCores.regra,
-                            valueColor: AlwaysStoppedAnimation((i == _novoIdx ? feitas : item.$2) == tarefas.length ? LfCores.secundaria : LfCores.primaria2),
+                            valueColor: AlwaysStoppedAnimation(p.feitas == p.total ? LfCores.secundaria : LfCores.primaria2),
                           ),
                         ),
                       ]),
                     ),
                     const SizedBox(width: 10),
-                    Text('${i == _novoIdx ? feitas : item.$2}/${tarefas.length}', style: LfTexto.rotulo.copyWith(fontWeight: FontWeight.w600)),
+                    Text('${p.feitas}/${p.total}', style: LfTexto.rotulo.copyWith(fontWeight: FontWeight.w600)),
                   ]),
                 ),
-              ),
-            ],
-          ]),
-        ),
-      if (gestao) const SizedBox(height: 16),
+              );
+            }),
+          ],
+        ]),
+      ),
+      const SizedBox(height: 16),
       LfCartao(
         titulo: 'Modelo de checklist',
         descricao: 'Usado para toda pessoa nova',
         icone: Icons.checklist_rtl_outlined,
         filho: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (final (fase, n) in const [('Antes do 1º dia', 3), ('1º dia', 3), ('1ª semana', 3), ('1º mês', 2)])
+          for (final f in s.modeloChecklist.fases)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(children: [
-                Expanded(child: Text(fase, style: LfTexto.corpo)),
-                Text('$n tarefas', style: LfTexto.rotulo),
+                Expanded(child: Text(f.nome, style: LfTexto.corpo)),
+                Text(Fmt.plural(f.tarefas.length, 'tarefa', 'tarefas'), style: LfTexto.rotulo),
               ]),
             ),
-          if (s.perfil == Perfil.rh || s.perfil == Perfil.admin) ...[
+          if (rhOuAdmin) ...[
             const SizedBox(height: 10),
-            LfBotao.contorno(rotulo: 'Editar modelo', icone: Icons.edit_outlined, pequeno: true, aoTocar: () => lfAviso(context, 'Edição do modelo em breve', ok: false)),
+            LfBotao.contorno(rotulo: 'Editar modelo', icone: Icons.edit_outlined, pequeno: true, aoTocar: () => context.go('/tarefas/modelo')),
           ],
         ]),
       ),
@@ -99,31 +110,33 @@ class _TarefasTelaState extends State<TarefasTela> {
 
     return LfPagina(filhos: [
       LfCabecalhoTela(
-        titulo: gestao ? 'Tarefas' : 'Minha integração',
-        descricao: gestao ? 'Checklist de integração de quem está chegando' : 'O que falta para você ficar em dia no primeiro mês',
-        acoes: [if (gestao) LfBotao(rotulo: 'Nova tarefa', icone: Icons.add, aoTocar: () => lfAviso(context, 'Nova tarefa em breve', ok: false))],
+        titulo: 'Tarefas',
+        descricao: 'Checklist de integração de quem está chegando',
+        acoes: [
+          LfBotao.contorno(rotulo: 'Minhas tarefas', icone: Icons.task_alt, aoTocar: () => context.go('/tarefas/minhas')),
+          LfBotao(rotulo: 'Nova tarefa', icone: Icons.add, aoTocar: () => abrirNovaTarefa(context, pessoaId: pessoaId)),
+        ],
       ),
       const SizedBox(height: LfMedidas.e14),
       LfHeroi(
-        cor: atrasadas > 0 ? LfCores.primaria : LfCores.secundariaTexto,
-        icone: Icons.checklist_rtl_outlined,
-        etiqueta: gestao ? 'Integração · entrou em 24/11' : 'Sua integração',
-        titulo: gestao ? pessoa.nome : '$feitas de ${tarefas.length} tarefas feitas',
-        texto: gestao ? '${pessoa.cargo} · ${pessoa.departamento} · $feitas de ${tarefas.length} tarefas feitas' : 'Algumas tarefas são suas; as outras, o RH e sua gestora fazem por você.',
-        inicio: gestao
-            ? Container(
-                padding: const EdgeInsets.all(3),
-                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                child: LfAvatar(id: pessoa.id, nome: pessoa.nome, tamanho: 56),
-              )
-            : null,
+        cor: concluida ? LfCores.secundariaTexto : (atrasadas > 0 ? LfCores.primaria : LfCores.secundariaTexto),
+        icone: concluida ? Icons.verified_outlined : Icons.checklist_rtl_outlined,
+        etiqueta: concluida ? 'Integração concluída' : 'Integração · entrada em ${Fmt.data(entrada)}',
+        titulo: nome,
+        texto: '${s.cargoIntegrante(pessoaId)} · $feitas de ${tarefas.length} tarefas feitas',
+        acao: LfBotao.claro(rotulo: 'Resumo e prazos', icone: Icons.event_note_outlined, aoTocar: () => context.go('/tarefas/gerado/$pessoaId')),
+        inicio: Container(
+          padding: const EdgeInsets.all(3),
+          decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+          child: LfAvatar(id: pessoaId, nome: nome, tamanho: 56),
+        ),
         rodape: Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
           SizedBox(
             width: 220,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
-                value: feitas / tarefas.length,
+                value: tarefas.isEmpty ? 0 : feitas / tarefas.length,
                 minHeight: 8,
                 backgroundColor: LfCores.sobreCapaFaixa,
                 valueColor: const AlwaysStoppedAnimation(Colors.white),
@@ -134,7 +147,7 @@ class _TarefasTelaState extends State<TarefasTela> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(color: LfCores.erro, borderRadius: BorderRadius.circular(LfMedidas.cantoEtiqueta)),
-              child: Text('$atrasadas atrasada', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+              child: Text(Fmt.plural(atrasadas, 'atrasada', 'atrasadas'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
             ),
         ]),
       ),
@@ -250,6 +263,13 @@ class _LinhaTarefa extends StatelessWidget {
                 '· prazo ${tarefa.prazo}',
                 style: LfTexto.rotulo.copyWith(color: tarefa.atrasada ? LfCores.erroTexto : LfCores.texto2, fontWeight: tarefa.atrasada ? FontWeight.w600 : FontWeight.w400),
               ),
+              if (feito && tarefa.concluidaPor != null && tarefa.concluidaEm != null)
+                Text(
+                  '· concluída por ${s.pessoa(tarefa.concluidaPor!)?.nome ?? 'alguém'} em ${Fmt.data(tarefa.concluidaEm!)}'
+                  '${tarefa.comentario == null ? '' : ' · "${tarefa.comentario}"'}',
+                  style: LfTexto.rotulo,
+                ),
+              if (!tarefa.obrigatoria) const LfSelo(texto: 'Opcional'),
             ]),
           ]),
         ),

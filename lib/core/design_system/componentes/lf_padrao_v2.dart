@@ -8,15 +8,17 @@ import 'lf_modal.dart';
 
 /// Cor do humor (ícones, barras, mapa).
 Color corDoHumor(Humor? h) => switch (h) {
-      Humor.otimo => LfCores.secundaria,
-      Humor.bom => LfCores.ok,
-      Humor.neutro => LfCores.aviso,
+      Humor.muitoRuim => LfCores.erroTexto,
       Humor.ruim => LfCores.erro,
+      Humor.neutro => LfCores.aviso,
+      Humor.bom => LfCores.ok,
+      Humor.otimo => LfCores.secundaria,
       null => LfCores.bordaForte,
     };
 
 /// Fundo suave do humor (cartões de voto).
 Color fundoDoHumor(Humor h) => switch (h) {
+      Humor.muitoRuim => LfCores.humorRuimFundo,
       Humor.otimo => LfCores.secundaria50,
       Humor.bom => LfCores.humorBomFundo,
       Humor.neutro => LfCores.humorNeutroFundo,
@@ -49,10 +51,13 @@ class LfLayoutLateral extends StatelessWidget {
             children: [itens[0], const SizedBox(height: 16), itens[1]],
           );
         }
+        final painel = (larguraLateral + (c.maxWidth >= LfMedidas.pontoLargo ? LfMedidas.painelExtra : 0))
+            .clamp(0, LfMedidas.painelTeto)
+            .toDouble();
         return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: principal),
           const SizedBox(width: 20),
-          SizedBox(width: larguraLateral, child: lateral),
+          SizedBox(width: painel, child: lateral),
         ]);
       });
 }
@@ -162,14 +167,25 @@ class LfSelo extends StatelessWidget {
   final Color fundo;
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(color: fundo, borderRadius: BorderRadius.circular(LfMedidas.cantoEtiqueta)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
+  Widget build(BuildContext context) {
+    final estilo = LfTexto.rotulo.copyWith(color: cor, fontWeight: FontWeight.w600);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: fundo, borderRadius: BorderRadius.circular(LfMedidas.cantoEtiqueta)),
+      child: LayoutBuilder(builder: (context, c) {
+        final icones = <Widget>[
           if (icone != null) ...[Icon(icone, size: 14, color: cor), const SizedBox(width: 4)],
-          Text(texto, style: LfTexto.rotulo.copyWith(color: cor, fontWeight: FontWeight.w600)),
-        ]),
-      );
+        ];
+        if (!c.maxWidth.isFinite) {
+          return Row(mainAxisSize: MainAxisSize.min, children: [...icones, Text(texto, style: estilo)]);
+        }
+        return Row(mainAxisSize: MainAxisSize.min, children: [
+          ...icones,
+          Flexible(child: Text(texto, style: estilo)),
+        ]);
+      }),
+    );
+  }
 }
 
 /// Pílula neutra com borda (unidade, turno, anos de casa).
@@ -275,5 +291,55 @@ class LfHeroi extends StatelessWidget {
         ),
       ]),
     );
+  }
+}
+
+/// Grade que calcula as colunas pela largura mínima do cartão.
+/// A última linha usa a mesma largura das outras, sem esticar o cartão.
+class LfGrade extends StatelessWidget {
+  const LfGrade({
+    super.key,
+    required this.filhos,
+    required this.larguraMinima,
+    this.espaco = 12,
+    this.maxColunas = 8,
+  });
+
+  final List<Widget> filhos;
+  final double larguraMinima;
+  final double espaco;
+  final int maxColunas;
+
+  /// Colunas que cabem em [largura] sem passar de [maxColunas].
+  static int colunasEm(double largura, double larguraMinima, {double espaco = 12, int maxColunas = 8}) {
+    if (!largura.isFinite || largura <= 0 || larguraMinima <= 0) return 1;
+    final n = ((largura + espaco) / (larguraMinima + espaco)).floor();
+    if (n < 1) return 1;
+    if (n > maxColunas) return maxColunas;
+    return n;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (filhos.isEmpty) return const SizedBox.shrink();
+    return LayoutBuilder(builder: (context, c) {
+      final colunas = colunasEm(c.maxWidth, larguraMinima, espaco: espaco, maxColunas: maxColunas);
+      final linhas = <Widget>[];
+      for (var i = 0; i < filhos.length; i += colunas) {
+        final fim = i + colunas <= filhos.length ? i + colunas : filhos.length;
+        final pedaco = filhos.sublist(i, fim);
+        if (linhas.isNotEmpty) linhas.add(SizedBox(height: espaco));
+        linhas.add(Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var j = 0; j < colunas; j++) ...[
+              if (j > 0) SizedBox(width: espaco),
+              Expanded(child: j < pedaco.length ? pedaco[j] : const SizedBox.shrink()),
+            ],
+          ],
+        ));
+      }
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: linhas);
+    });
   }
 }

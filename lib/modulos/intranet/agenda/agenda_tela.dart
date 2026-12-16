@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/acesso/modulo.dart';
 import '../../../core/design_system/lf.dart';
@@ -6,6 +7,8 @@ import '../../../core/sessao/sessao.dart';
 import '../../../core/util/formatos.dart';
 import '../../../dados/exemplos.dart';
 import '../../../dados/modelos.dart';
+import '../../../dados/ponto/agenda_ponto.dart';
+import 'reserva_sala_tela.dart';
 
 class AgendaTela extends StatefulWidget {
   const AgendaTela({super.key});
@@ -18,22 +21,36 @@ class _AgendaTelaState extends State<AgendaTela> {
   bool _salas = false;
   late int _dia = Exemplos.hoje.day;
 
-  List<Evento> get _eventos => Exemplos.eventos();
+  List<Evento> get _eventos => context.sessao.eventos().where((e) => !e.cancelado).toList();
+
+  /// Feriados ativos do mês, só quando a empresa contratou o Ponto (Feriados). Leitura apenas.
+  List<Feriado> get _feriados {
+    final s = context.sessao;
+    if (!s.empresa.contratados.contains(Modulo.feriados)) return const [];
+    final h = Exemplos.hoje;
+    return [
+      for (final f in s.feriados)
+        if (f.ativo && f.data.month == h.month && (f.recorrente || f.data.year == h.year)) f,
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = context.sessao;
     final gestao = s.perfil == Perfil.rh || s.perfil == Perfil.admin;
+    final nSalas = s.salas().where((x) => x.ativa).length;
     return LfPagina(filhos: [
       LfCabecalhoTela(
         titulo: 'Agenda e salas',
         descricao: 'Eventos da empresa e reserva das salas de reunião',
         acoes: [
+          if (gestao)
+            LfBotao.contorno(rotulo: 'Cadastro de salas', pequeno: true, aoTocar: () => context.go('/agenda/salas')),
           if (gestao || _salas)
             LfBotao(
               rotulo: _salas ? 'Reservar sala' : 'Novo evento',
               icone: _salas ? Icons.meeting_room_outlined : Icons.add,
-              aoTocar: () => _salas ? _abrirReserva(context, 0, 14) : lfAviso(context, 'Novo evento em breve', ok: false),
+              aoTocar: () => _salas ? _abrirReserva(context, 0, 14) : context.go('/agenda/novo'),
             ),
         ],
       ),
@@ -41,7 +58,7 @@ class _AgendaTelaState extends State<AgendaTela> {
       LfAbas<bool>(
         abas: [
           LfAba(false, 'Agenda', contagem: _eventos.length),
-          const LfAba(true, 'Salas', contagem: 4),
+          LfAba(true, 'Salas', contagem: nSalas),
         ],
         selecionada: _salas,
         aoTrocar: (v) => setState(() => _salas = v),
@@ -54,12 +71,15 @@ class _AgendaTelaState extends State<AgendaTela> {
   Widget _agenda(BuildContext context) {
     final h = Exemplos.hoje;
     final doDia = _eventos.where((e) => _diaNoMes(e) == _dia).toList();
+    final feriados = _feriados;
+    final feriadosDoDia = feriados.where((f) => f.data.day == _dia).toList();
     final proximos = _eventos.where((e) => _emDias(e) >= 0).toList()..sort((a, b) => a.data.compareTo(b.data));
 
     final calendario = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const LfTituloGrupo.espaco(),
       _CalendarioMes(
         eventos: _eventos,
+        diasFeriado: {for (final f in feriados) f.data.day},
         selecionado: _dia,
         aoEscolher: (d) => setState(() => _dia = d),
       ),
@@ -67,7 +87,19 @@ class _AgendaTelaState extends State<AgendaTela> {
 
     final lateral = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       LfTituloGrupo(_dia == h.day ? 'Hoje · ${Fmt.diaMes(DateTime(h.year, h.month, _dia))}' : Fmt.diaMes(DateTime(h.year, h.month, _dia)), n: doDia.length),
-      if (doDia.isEmpty)
+      for (final f in feriadosDoDia)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: LfCores.superficie, borderRadius: BorderRadius.circular(LfMedidas.cantoKpi), border: Border.all(color: LfCores.borda)),
+            child: Row(children: [
+              Expanded(child: Text(f.descricao, style: LfTexto.forte)),
+              const LfSelo(texto: 'Feriado'),
+            ]),
+          ),
+        ),
+      if (doDia.isEmpty && feriadosDoDia.isEmpty)
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: LfCores.superficie, borderRadius: BorderRadius.circular(LfMedidas.cantoKpi), border: Border.all(color: LfCores.borda)),
@@ -126,8 +158,9 @@ class _AgendaTelaState extends State<AgendaTela> {
 }
 
 class _CalendarioMes extends StatelessWidget {
-  const _CalendarioMes({required this.eventos, required this.selecionado, required this.aoEscolher});
+  const _CalendarioMes({required this.eventos, required this.selecionado, required this.aoEscolher, this.diasFeriado = const {}});
   final List<Evento> eventos;
+  final Set<int> diasFeriado;
   final int selecionado;
   final ValueChanged<int> aoEscolher;
 
@@ -175,20 +208,30 @@ class _CalendarioMes extends StatelessWidget {
                           border: Border.all(color: sel ? LfCores.primaria : LfCores.regra, width: sel ? 1.5 : 1),
                         ),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Container(
-                            width: 22,
-                            height: 22,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(color: hoje ? LfCores.primaria : null, shape: BoxShape.circle),
-                            child: Text(
-                              '$dia',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: hoje || sel ? FontWeight.w700 : FontWeight.w500,
-                                color: hoje ? Colors.white : (dia < h.day ? LfCores.textoFraco : LfCores.texto),
+                          Row(children: [
+                            Container(
+                              width: 22,
+                              height: 22,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(color: hoje ? LfCores.primaria : null, shape: BoxShape.circle),
+                              child: Text(
+                                '$dia',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: hoje || sel ? FontWeight.w700 : FontWeight.w500,
+                                  color: hoje ? Colors.white : (dia < h.day ? LfCores.textoFraco : LfCores.texto),
+                                ),
                               ),
                             ),
-                          ),
+                            const Spacer(),
+                            if (diasFeriado.contains(dia))
+                              Container(
+                                key: ValueKey('agenda-feriado-$dia'),
+                                width: 6,
+                                height: 6,
+                                decoration: const BoxDecoration(color: LfCores.erro, shape: BoxShape.circle),
+                              ),
+                          ]),
                           const SizedBox(height: 3),
                           for (final e in evs.take(2))
                             Container(
@@ -217,33 +260,36 @@ class _CartaoEvento extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.sessao;
     final participa = s.vai(evento.id);
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: LfCores.superficie, borderRadius: BorderRadius.circular(LfMedidas.cantoKpi), border: Border.all(color: LfCores.borda)),
-      child: IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Container(width: 4, color: evento.cor),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(evento.titulo, style: LfTexto.forte),
-                const SizedBox(height: 4),
-                Wrap(spacing: 6, runSpacing: 4, children: [
-                  LfPilula(icone: Icons.schedule_outlined, texto: evento.hora),
-                  LfPilula(icone: Icons.place_outlined, texto: evento.local),
+    return InkWell(
+      onTap: () => context.go('/agenda/${evento.id}'),
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(color: LfCores.superficie, borderRadius: BorderRadius.circular(LfMedidas.cantoKpi), border: Border.all(color: LfCores.borda)),
+        child: IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Container(width: 4, color: evento.cor),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(evento.titulo, style: LfTexto.forte),
+                  const SizedBox(height: 4),
+                  Wrap(spacing: 6, runSpacing: 4, children: [
+                    LfPilula(icone: Icons.schedule_outlined, texto: evento.hora),
+                    LfPilula(icone: Icons.place_outlined, texto: evento.local),
+                  ]),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    Expanded(child: Text('${s.confirmados(evento)} confirmados', style: LfTexto.rotulo)),
+                    participa
+                        ? LfBotao.fantasma(rotulo: 'Vou participar', icone: Icons.check_circle, pequeno: true, aoTocar: () => s.alternarPresenca(evento.id))
+                        : LfBotao.contorno(rotulo: 'Vou participar', icone: Icons.add_circle_outline, pequeno: true, aoTocar: () => s.alternarPresenca(evento.id)),
+                  ]),
                 ]),
-                const SizedBox(height: 8),
-                Row(children: [
-                  Expanded(child: Text('${s.confirmados(evento)} confirmados', style: LfTexto.rotulo)),
-                  participa
-                      ? LfBotao.fantasma(rotulo: 'Vou participar', icone: Icons.check_circle, pequeno: true, aoTocar: () => s.alternarPresenca(evento.id))
-                      : LfBotao.contorno(rotulo: 'Vou participar', icone: Icons.add_circle_outline, pequeno: true, aoTocar: () => s.alternarPresenca(evento.id)),
-                ]),
-              ]),
+              ),
             ),
-          ),
-        ]),
+          ]),
+        ),
       ),
     );
   }
@@ -307,7 +353,8 @@ class _SalasPainelState extends State<_SalasPainel> {
                     SizedBox(width: porHora, child: Text('${8 + k}h', style: LfTexto.legenda.copyWith(fontWeight: FontWeight.w600))),
                 ]),
                 const SizedBox(height: 6),
-                for (final (si, sala) in Exemplos.salas.indexed)
+                for (var si = 0; si < s.salas().length; si++)
+                  if (s.salas()[si].ativa)
                   Container(
                     height: 62,
                     margin: const EdgeInsets.only(bottom: 6),
@@ -315,8 +362,8 @@ class _SalasPainelState extends State<_SalasPainel> {
                       SizedBox(
                         width: rotuloW,
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                          Text(sala.nome, style: LfTexto.forte.copyWith(fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
-                          Text('até ${sala.capacidade} p.', style: LfTexto.legenda, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          Text(s.salas()[si].nome, style: LfTexto.forte.copyWith(fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          Text('até ${s.salas()[si].capacidade} p.', style: LfTexto.legenda, maxLines: 1, overflow: TextOverflow.ellipsis),
                         ]),
                       ),
                       Expanded(
@@ -389,7 +436,7 @@ class _SalasPainelState extends State<_SalasPainel> {
           for (final r in minhas)
             LfLinhaDado(
               icone: Icons.meeting_room_outlined,
-              rotulo: '${Exemplos.salas[r.salaIdx].nome} · ${Fmt.diaMes(r.dia)}',
+              rotulo: '${s.salas()[r.salaIdx].nome} · ${Fmt.diaMes(r.dia)}',
               valor: '${r.inicio.toInt()}h às ${r.fim % 1 == 0.5 ? '${r.fim.toInt()}h30' : '${r.fim.toInt()}h'} · ${r.assunto}',
               direita: LfBotao.fantasma(rotulo: 'Cancelar', pequeno: true, aoTocar: () => s.cancelarReserva(r.id)),
             ),
@@ -400,7 +447,7 @@ class _SalasPainelState extends State<_SalasPainel> {
         titulo: 'As salas',
         icone: Icons.info_outline,
         filho: Column(children: [
-          for (final (i, sala) in Exemplos.salas.indexed) ...[
+          for (final (i, sala) in s.salas().where((x) => x.ativa).indexed) ...[
             if (i > 0) const LfRegra(),
             LfLinhaDado(icone: Icons.meeting_room_outlined, rotulo: 'até ${sala.capacidade} pessoas', valor: sala.nome, direita: Text(sala.recursos, style: LfTexto.legenda)),
           ],
@@ -412,40 +459,68 @@ class _SalasPainelState extends State<_SalasPainel> {
   }
 }
 
-void _abrirReserva(BuildContext context, int salaIdx, int horaInicio) {
+void _abrirReserva(BuildContext context, int salaIdx, num horaInicio) {
   final s = context.sessao;
-  final rascunho = _RascunhoReserva(horaInicio);
+  final rascunho = _RascunhoReserva(horaInicio.toInt());
   final assunto = TextEditingController();
+  final chave = GlobalKey<FormState>();
+  final salas = s.salas();
+  final nomeSala = salas[salaIdx].nome;
+  final dia = DateTime(Exemplos.hoje.year, Exemplos.hoje.month, Exemplos.hoje.day);
+
   lfAbrirModal<void>(
     context,
-    titulo: 'Reservar ${Exemplos.salas[salaIdx].nome}',
+    titulo: 'Reservar $nomeSala',
+    formulario: true,
+    validar: () {
+      if (!(chave.currentState?.validate() ?? false)) return false;
+      final conf = s.conflitoDeSala(
+        salaIdx: salaIdx,
+        dia: dia,
+        inicio: rascunho.inicio.toDouble(),
+        fim: rascunho.fim.toDouble(),
+      );
+      if (conf != null) {
+        lfAviso(context, s.mensagemConflito(conf), ok: false);
+        return false;
+      }
+      final lim = salas[salaIdx].limiteHoras;
+      if (rascunho.fim - rascunho.inicio > lim) {
+        lfAviso(context, 'Limite de $lim h por reserva nesta sala', ok: false);
+        return false;
+      }
+      return true;
+    },
     rotuloAcao: 'Reservar',
     aoConfirmar: () {
-      if (assunto.text.trim().isEmpty) {
-        lfAviso(context, 'Informe o assunto da reunião', ok: false);
-        return;
-      }
       s.reservar(s.novaReserva(
         salaIdx: salaIdx,
-        dia: DateTime(Exemplos.hoje.year, Exemplos.hoje.month, Exemplos.hoje.day),
+        dia: dia,
         inicio: rascunho.inicio.toDouble(),
         fim: rascunho.fim.toDouble(),
         assunto: assunto.text.trim(),
       ));
-      lfAviso(context, '${Exemplos.salas[salaIdx].nome} reservada');
+      lfAviso(context, '$nomeSala reservada');
     },
     corpo: StatefulBuilder(builder: (context, setLocal) {
+      final conf = s.conflitoDeSala(
+        salaIdx: salaIdx,
+        dia: dia,
+        inicio: rascunho.inicio.toDouble(),
+        fim: rascunho.fim.toDouble(),
+      );
       return SizedBox(
         width: 420,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
+        child: Form(
+          key: chave,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Wrap(spacing: 12, runSpacing: 12, children: [
               SizedBox(
                 width: 140,
                 child: LfSelecao<int>(
                   rotulo: 'Início',
+                  comBusca: false, // C8: 10 horários, lista curta sem busca
                   valor: rascunho.inicio,
                   opcoes: [for (var k = 8; k < 18; k++) k],
                   rotuloDe: (x) => '${x}h',
@@ -459,23 +534,53 @@ void _abrirReserva(BuildContext context, int salaIdx, int horaInicio) {
                 width: 140,
                 child: LfSelecao<int>(
                   rotulo: 'Fim',
+                  comBusca: false, // C8: 10 horários, lista curta sem busca
                   valor: rascunho.fim,
                   opcoes: [for (var k = 9; k <= 18; k++) k],
                   rotuloDe: (x) => '${x}h',
                   aoMudar: (v) => setLocal(() => rascunho.fim = v),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          LfCampo(rotulo: 'Assunto', obrigatorio: true, controlador: assunto, dica: 'Ex.: Reunião com fornecedor'),
-          const SizedBox(height: 10),
-          Row(children: [
-            const Icon(Icons.check_circle_outline, size: 16, color: LfCores.ok),
-            const SizedBox(width: 6),
-            Expanded(child: Text('Horário livre. Quem estiver na reunião pode ser convidado depois.', style: LfTexto.rotulo)),
+            ]),
+            const SizedBox(height: 12),
+            LfCampo(
+              rotulo: 'Assunto',
+              obrigatorio: true,
+              controlador: assunto,
+              dica: 'Ex.: Reunião com fornecedor',
+              validador: (v) => (v ?? '').trim().isEmpty ? 'Informe o assunto da reunião' : null,
+            ),
+            const SizedBox(height: 10),
+            if (conf != null)
+              Text(s.mensagemConflito(conf), style: LfTexto.rotulo.copyWith(color: LfCores.erroTexto))
+            else
+              Row(children: [
+                const Icon(Icons.check_circle_outline, size: 16, color: LfCores.ok),
+                const SizedBox(width: 6),
+                Expanded(child: Text('Horário livre. Quem estiver na reunião pode ser convidado depois.', style: LfTexto.rotulo)),
+              ]),
+            const SizedBox(height: 12),
+            LfBotao.contorno(
+              rotulo: 'Reserva completa (repetir, convidados)',
+              expandir: true,
+              aoTocar: () {
+                final nav = Navigator.of(context, rootNavigator: true);
+                nav.pop();
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  nav.push(
+                    MaterialPageRoute<void>(
+                      builder: (ctx) => ReservaSalaTela(
+                        salaIdx: salaIdx,
+                        horaInicio: horaInicio.toDouble(),
+                        aoFechar: () => Navigator.of(ctx).pop(),
+                      ),
+                    ),
+                  );
+                });
+              },
+            ),
           ]),
-        ]),
+        ),
       );
     }),
   );

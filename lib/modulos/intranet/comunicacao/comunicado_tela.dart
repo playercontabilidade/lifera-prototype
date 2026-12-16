@@ -18,7 +18,7 @@ class ComunicadoTela extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.sessao;
     final c = s.comunicado(id);
-    final visivel = c != null && s.comunicados.any((item) => item.id == c.id);
+    final visivel = c != null && (s.comunicados.any((item) => item.id == c.id) || s.comunicadosArquivados.any((item) => item.id == c.id));
     if (c == null || !visivel) {
       return LfPagina(filhos: [
         LfVazio(
@@ -53,7 +53,7 @@ class ComunicadoTela extends StatelessWidget {
         ]),
         const SizedBox(height: 18),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
+          constraints: const BoxConstraints(maxWidth: LfMedidas.leitura),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(c.resumo, style: LfTexto.corpo.copyWith(fontSize: 16, fontWeight: FontWeight.w500, height: 1.55)),
             const SizedBox(height: 14),
@@ -124,7 +124,7 @@ class ComunicadoTela extends StatelessWidget {
       LfHeroi(
         cor: cor,
         icone: icone,
-        etiqueta: [c.categoria.rotulo, if (c.fixado) 'fixado'].join(' · '),
+        etiqueta: [c.categoria.rotulo, if (c.fixado) 'fixado', if (c.editado) 'editado', if (s.arquivado(c.id)) 'arquivado'].join(' · '),
         titulo: c.titulo,
         rodape: Wrap(spacing: 8, runSpacing: 6, children: [
           if (c.exigeConfirmacao) const _SeloCapa(icone: Icons.task_alt, texto: 'Pede confirmação de leitura'),

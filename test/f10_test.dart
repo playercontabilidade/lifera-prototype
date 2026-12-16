@@ -78,7 +78,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Frase pronta'));
     await tester.pumpAndSettle();
-    final frase = Exemplos.frasesProntas.first.frases.first;
+    // V10: o Compositor usa as frases de Boas-vindas e Reconhecimento da Administração da Intranet.
+    final frase = const ConfigIntranet().frasesDe('Boas-vindas').first;
     await tester.tap(find.text(frase));
     await tester.pumpAndSettle();
     expect(find.text(frase), findsOneWidget);

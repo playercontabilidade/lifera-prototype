@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'foto_exemplo.dart';
+import 'mural_modais.dart';
 
 import '../../../core/acesso/modulo.dart';
 import '../../../core/design_system/lf.dart';
@@ -54,6 +55,10 @@ class SaudacaoInicio extends StatelessWidget {
   }
 }
 
+/// Decisão do Levi (2026-12-14): os números de hora (presentes, hora extra, jornada, banco de horas)
+/// saem do Início da Intranet até a validação geral. Mude para `true` para voltar.
+const _mostrarHorasNaFaixa = false;
+
 class FaixaTrabalho extends StatelessWidget {
   const FaixaTrabalho({super.key});
 
@@ -93,7 +98,10 @@ class FaixaTrabalho extends StatelessWidget {
     final gestao = s.perfil != Perfil.colaborador;
     final pend = Exemplos.pendencias(s.perfil).where((p) => s.liberado(p.modulo)).length;
     final itens = <Widget>[];
-    if (gestao) {
+    if (!_mostrarHorasNaFaixa) {
+      // sem números de hora por ora: um rótulo curto + o botão de pendências
+      itens.add(_Dado(icone: Icons.task_alt, rotulo: 'Hoje', valor: pend > 0 ? 'Aguardando você' : 'Tudo em dia'));
+    } else if (gestao) {
       final equipe = s.perfil == Perfil.gestor ? s.pessoas.where((p) => p.gestorId == s.eu.id).toList() : s.pessoas;
       final presentes = equipe.where((p) => p.situacao == SituacaoPonto.presente).length;
       itens.add(_Dado(
@@ -329,13 +337,44 @@ class Compositor extends StatefulWidget {
 
 class _CompositorState extends State<Compositor> {
   final _texto = TextEditingController();
+  final _op1 = TextEditingController();
+  final _op2 = TextEditingController();
   bool _comFotos = false;
   bool _enquete = false;
+  bool _soEquipe = false;
 
   @override
   void dispose() {
     _texto.dispose();
+    _op1.dispose();
+    _op2.dispose();
     super.dispose();
+  }
+
+  void _publicar() {
+    final s = context.sessao;
+    if (_texto.text.trim().isEmpty) {
+      lfAviso(context, _enquete ? 'Escreva a pergunta da enquete' : 'Escreva algo antes de publicar', ok: false);
+      return;
+    }
+    if (_enquete && (_op1.text.trim().isEmpty || _op2.text.trim().isEmpty)) {
+      lfAviso(context, 'Preencha as duas opções da enquete', ok: false);
+      return;
+    }
+    s.postar(
+      texto: _texto.text,
+      soMinhaEquipe: _soEquipe,
+      fotos: _comFotos ? Exemplos.fotosConfra.take(3).toList() : const [],
+      enquete: _enquete ? [_op1.text, _op2.text] : const [],
+    );
+    setState(() {
+      _texto.clear();
+      _op1.clear();
+      _op2.clear();
+      _comFotos = false;
+      _enquete = false;
+    });
+    lfAviso(context, _soEquipe ? 'Publicado para a sua equipe' : 'Publicado no mural');
   }
 
   void _abrirFrases() {
@@ -348,7 +387,10 @@ class _CompositorState extends State<Compositor> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('Cadastradas pelo RH em Administração. Escolha uma e ajuste do seu jeito.', style: LfTexto.rotulo),
           const SizedBox(height: 12),
-          for (final g in Exemplos.frasesProntas) ...[
+          for (final g in [
+            FraseProntaGrupo('Boas-vindas', Icons.waving_hand_outlined, context.sessao.configIntranet.frasesDe('Boas-vindas')),
+            FraseProntaGrupo('Reconhecimento', Icons.workspace_premium_outlined, context.sessao.configIntranet.frasesDe('Reconhecimento')),
+          ]) ...[
             Row(children: [
               Icon(g.icone, size: 16, color: LfCores.primaria),
               const SizedBox(width: 6),
@@ -425,19 +467,13 @@ class _CompositorState extends State<Compositor> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: LfCores.superficie2, borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('Enquete', style: LfTexto.forte),
+              Text('Enquete · o texto acima vira a pergunta', style: LfTexto.forte),
               const SizedBox(height: 6),
-              for (final o in ['Opção 1', 'Opção 2']) ...[
-                Container(
-                  height: 36,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  alignment: Alignment.centerLeft,
-                  decoration: BoxDecoration(color: LfCores.superficie, border: Border.all(color: LfCores.borda), borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa)),
-                  child: Text(o, style: LfTexto.corpo2),
-                ),
-                const SizedBox(height: 6),
-              ],
-              Text('+ adicionar opção · encerra em 3 dias', style: LfTexto.rotulo.copyWith(color: LfCores.primaria, fontWeight: FontWeight.w600)),
+              LfCampo(rotulo: 'Opção 1', controlador: _op1),
+              const SizedBox(height: 6),
+              LfCampo(rotulo: 'Opção 2', controlador: _op2),
+              const SizedBox(height: 6),
+              Text('Encerra em 3 dias', style: LfTexto.rotulo),
             ]),
           ),
         ],
@@ -449,10 +485,21 @@ class _CompositorState extends State<Compositor> {
               LfBotao.fantasma(rotulo: 'Foto', icone: Icons.photo_library_outlined, pequeno: true, aoTocar: () => setState(() => _comFotos = !_comFotos)),
               LfBotao.fantasma(rotulo: 'Enquete', icone: Icons.poll_outlined, pequeno: true, aoTocar: () => setState(() => _enquete = !_enquete)),
               LfBotao.fantasma(rotulo: 'Frase pronta', icone: Icons.format_quote_outlined, pequeno: true, aoTocar: _abrirFrases),
-              LfBotao.fantasma(rotulo: 'Reconhecimento', icone: Icons.workspace_premium_outlined, pequeno: true, aoTocar: () => lfAviso(context, 'Em breve no Lifera', ok: false)),
+              LfBotao.fantasma(
+                rotulo: 'Reconhecimento',
+                icone: Icons.workspace_premium_outlined,
+                pequeno: true,
+                aoTocar: () => abrirReconhecimentoModal(context, soMinhaEquipe: _soEquipe),
+              ),
+              LfFiltroChip(
+                key: const Key('compositor-equipe'),
+                rotulo: _soEquipe ? 'Só minha equipe' : 'Toda a empresa',
+                ativo: _soEquipe,
+                aoTocar: () => setState(() => _soEquipe = !_soEquipe),
+              ),
             ]),
           ),
-          LfBotao(rotulo: 'Publicar', pequeno: true, aoTocar: () => lfAviso(context, 'Publicado no mural')),
+          LfBotao(rotulo: 'Publicar', pequeno: true, aoTocar: _publicar),
         ]),
       ]),
     );
@@ -475,7 +522,16 @@ class PostInicio extends StatelessWidget {
       TipoPost.aniversario => 'faz aniversário hoje',
       TipoPost.fotos => 'publicou ${post.fotos.length} ${post.fotos.length == 1 ? 'foto' : 'fotos'}',
       TipoPost.enquete => 'criou uma enquete',
+      TipoPost.texto => 'publicou',
     };
+    final gestao = s.perfil == Perfil.admin || s.perfil == Perfil.rh;
+    final meu = s.podeEditarPost(post);
+    final info = [
+      autor.cargo,
+      Fmt.quando(post.quando),
+      if (post.editado) 'editado',
+      if (post.publico.tipo != TipoPublico.todos) 'Equipe ${post.publico.valor}',
+    ].join(' · ');
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: _caixa,
@@ -491,9 +547,17 @@ class PostInicio extends StatelessWidget {
                   TextSpan(text: autor.nome, style: LfTexto.forte),
                   TextSpan(text: '  $acao', style: LfTexto.corpo2),
                 ])),
-                Text('${autor.cargo} · ${Fmt.quando(post.quando)}', style: LfTexto.rotulo),
+                Text(info, style: LfTexto.rotulo),
               ]),
             ),
+            if (post.tipo != TipoPost.comunicado && post.tipo != TipoPost.aniversario) ...[
+              if (meu)
+                LfBotaoIcone(icone: Icons.edit_outlined, dica: 'Editar publicação', aoTocar: () => context.go('/inicio/post/${post.id}/editar'))
+              else
+                LfBotaoIcone(icone: Icons.flag_outlined, dica: 'Denunciar', aoTocar: () => abrirDenunciaModal(context, post.id)),
+              if (gestao && !meu)
+                LfBotaoIcone(icone: Icons.visibility_off_outlined, dica: 'Tirar do ar', aoTocar: () => abrirTirarDoArModal(context, post.id)),
+            ],
           ]),
         ),
         const SizedBox(height: 12),
@@ -504,6 +568,10 @@ class PostInicio extends StatelessWidget {
           TipoPost.aniversario => _CorpoAniversario(pessoa: autor),
           TipoPost.fotos => _CorpoFotos(post: post, autor: autor),
           TipoPost.enquete => _CorpoEnquete(post: post),
+          TipoPost.texto => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(post.texto ?? '', style: LfTexto.corpo),
+            ),
         },
         if (post.tipo != TipoPost.enquete)
           _Reacoes(post: post, pessoaAniversarioId: post.tipo == TipoPost.aniversario ? autor.id : null),
@@ -698,9 +766,9 @@ class _Reacoes extends StatelessWidget {
             icone: Icons.chat_bubble_outline,
             iconeAtivo: Icons.chat_bubble,
             rotulo: 'Comentar',
-            total: p.comentarios,
+            total: s.comentariosDe(p.id).length,
             ativo: false,
-            aoTocar: () => lfAviso(context, 'Comentários chegam em breve', ok: false),
+            aoTocar: () => context.go('/inicio/post/${p.id}'),
           ),
           const Spacer(),
           if (pessoaAniversarioId != null) _BotaoParabens(pessoaId: pessoaAniversarioId!, primario: true),
@@ -792,62 +860,71 @@ class _CorpoFotosState extends State<_CorpoFotos> {
             Text(widget.post.texto!, style: LfTexto.corpo),
             if (widget.post.texto!.contains('Galeria')) ...[
               const SizedBox(height: 6),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: LfBotao.fantasma(rotulo: 'Mais fotos na Galeria', pequeno: true, aoTocar: () => context.go('/galeria')),
+              // Compensa o padding h do LfBotao.fantasma para alinhar o texto com o corpo (regra 9).
+              Transform.translate(
+                offset: const Offset(-12, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: LfBotao.fantasma(rotulo: 'Mais fotos na Galeria', pequeno: true, aoTocar: () => context.go('/galeria')),
+                ),
               ),
             ],
           ]),
         ),
-      AspectRatio(
-        aspectRatio: 16 / 8,
-        child: Stack(children: [
-          PageView.builder(
-            controller: _pagina,
-            itemCount: fotos.length,
-            onPageChanged: (k) => setState(() => _i = k),
-            itemBuilder: (_, k) => MouseRegion(
-              cursor: SystemMouseCursors.zoomIn,
-              child: GestureDetector(
-                onTap: () => lfAbrirVisualizador(context, fotos, k, autor: widget.autor.nome),
-                child: FotoExemploImagem(foto: fotos[k]),
-              ),
-            ),
-          ),
-          if (varias) ...[
-            Positioned(
-              right: 10,
-              top: 10,
-              child: IgnorePointer(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(10)),
-                  child: Text('${_i + 1}/${fotos.length}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white)),
+      LayoutBuilder(builder: (context, c) {
+        final hAspect = c.maxWidth * 8 / 16;
+        final h = hAspect > 480 ? 480.0 : hAspect;
+        return SizedBox(
+          height: h,
+          width: c.maxWidth,
+          child: Stack(fit: StackFit.expand, children: [
+            PageView.builder(
+              controller: _pagina,
+              itemCount: fotos.length,
+              onPageChanged: (k) => setState(() => _i = k),
+              itemBuilder: (_, k) => MouseRegion(
+                cursor: SystemMouseCursors.zoomIn,
+                child: GestureDetector(
+                  onTap: () => lfAbrirVisualizador(context, fotos, k, autor: widget.autor.nome),
+                  child: FotoExemploImagem(foto: fotos[k]),
                 ),
               ),
             ),
-            if (_i > 0)
-              _SetaCarrosselFotos(esquerda: true, aoTocar: () => _pagina.previousPage(duration: const Duration(milliseconds: 220), curve: Curves.easeOut)),
-            if (_i < fotos.length - 1)
-              _SetaCarrosselFotos(esquerda: false, aoTocar: () => _pagina.nextPage(duration: const Duration(milliseconds: 220), curve: Curves.easeOut)),
-          ],
-          Positioned(
-            right: 10,
-            bottom: 10,
-            child: IgnorePointer(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(6)),
-                child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.open_in_full, size: 13, color: Colors.white),
-                  SizedBox(width: 4),
-                  Text('Toque para ampliar', style: TextStyle(fontSize: 11.5, color: Colors.white)),
-                ]),
+            if (varias) ...[
+              Positioned(
+                right: 10,
+                top: 10,
+                child: IgnorePointer(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(10)),
+                    child: Text('${_i + 1}/${fotos.length}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white)),
+                  ),
+                ),
+              ),
+              if (_i > 0)
+                _SetaCarrosselFotos(esquerda: true, aoTocar: () => _pagina.previousPage(duration: const Duration(milliseconds: 220), curve: Curves.easeOut)),
+              if (_i < fotos.length - 1)
+                _SetaCarrosselFotos(esquerda: false, aoTocar: () => _pagina.nextPage(duration: const Duration(milliseconds: 220), curve: Curves.easeOut)),
+            ],
+            Positioned(
+              right: 10,
+              bottom: 10,
+              child: IgnorePointer(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(6)),
+                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.open_in_full, size: 13, color: Colors.white),
+                    SizedBox(width: 4),
+                    Text('Toque para ampliar', style: TextStyle(fontSize: 11.5, color: Colors.white)),
+                  ]),
+                ),
               ),
             ),
-          ),
-        ]),
-      ),
+          ]),
+        );
+      }),
       if (varias)
         Padding(
           padding: const EdgeInsets.only(top: 8),
@@ -995,14 +1072,10 @@ class AtalhosInicio extends StatelessWidget {
           if (admin) LfBotao.fantasma(rotulo: 'Editar', icone: Icons.edit_outlined, pequeno: true, aoTocar: () {}),
         ]),
         const SizedBox(height: 10),
-        LayoutBuilder(builder: (context, c) {
-          final colunas = c.maxWidth >= 300 ? 2 : 1;
-          final largura = (c.maxWidth - 8 * (colunas - 1)) / colunas;
-          return Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final a in Exemplos.atalhos)
-              SizedBox(width: largura, child: _AtalhoItem(atalho: a)),
-          ]);
-        }),
+        LfGrade(
+          larguraMinima: 160,
+          filhos: [for (final a in Exemplos.atalhos) _AtalhoItem(atalho: a)],
+        ),
         const SizedBox(height: 8),
         Text('Abrem em outra aba. Quem cadastra é o Administrador.', style: LfTexto.legenda),
       ]),
@@ -1193,9 +1266,22 @@ class CartaoHumor extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Text('Como você está hoje?', style: LfTexto.tituloCartao),
         const SizedBox(height: 2),
-        Text(r == null ? 'Anônimo, leva um toque.' : 'Obrigado! Você respondeu ${r.rotulo}.', style: LfTexto.rotulo),
+        Row(children: [
+          Icon(s.humorIdentificado ? Icons.visibility_outlined : Icons.lock_outline, size: 14, color: LfCores.texto2),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              r != null
+                  ? 'Obrigado! Você respondeu ${r.rotulo}.'
+                  : s.humorIdentificado
+                      ? 'O RH vê a sua resposta, para poder ajudar quando precisar.'
+                      : 'Ninguém vê o seu nome, nem o RH.',
+              style: LfTexto.rotulo,
+            ),
+          ),
+        ]),
         const SizedBox(height: 10),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [
           for (final h in Humor.values)
             Semantics(
               button: true,
@@ -1203,17 +1289,24 @@ class CartaoHumor extends StatelessWidget {
               label: h.rotulo,
               child: InkWell(
                 onTap: () => s.responderHumor(h),
-                customBorder: const CircleBorder(),
+                borderRadius: BorderRadius.circular(LfMedidas.cantoKpi),
                 child: AnimatedContainer(
                   duration: dur,
-                  width: 52,
-                  height: 52,
+                  width: 104,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: r == h ? LfCores.secundaria50 : LfCores.superficie2,
-                    border: Border.all(color: r == h ? LfCores.secundaria : LfCores.borda, width: r == h ? 2 : 1),
+                    color: r == h ? fundoDoHumor(h) : LfCores.superficie,
+                    borderRadius: BorderRadius.circular(LfMedidas.cantoKpi),
+                    border: Border.all(color: r == h ? corDoHumor(h) : LfCores.borda, width: r == h ? 2 : 1),
                   ),
-                  child: Icon(h.icone, size: 26, color: r == h ? LfCores.secundariaTexto : LfCores.texto2),
+                  child: Opacity(
+                    opacity: r != null && r != h ? 0.5 : 1,
+                    child: Column(children: [
+                      Icon(h.icone, size: 28, color: corDoHumor(h)),
+                      const SizedBox(height: 4),
+                      Text(h.rotulo, style: LfTexto.forte.copyWith(fontSize: 13)),
+                    ]),
+                  ),
                 ),
               ),
             ),
@@ -1348,14 +1441,11 @@ class AtalhosSeuPonto extends StatelessWidget {
       titulo: 'Seu ponto',
       descricao: 'Acesso rápido ao que você mais usa',
       icone: Icons.schedule_outlined,
-      filho: LayoutBuilder(builder: (context, c) {
-        final colunas = c.maxWidth >= 640 ? 3 : 2;
-        final largura = (c.maxWidth - 10 * (colunas - 1)) / colunas;
-        return Wrap(spacing: 10, runSpacing: 10, children: [
+      filho: LfGrade(
+        larguraMinima: 220,
+        filhos: [
           for (final m in mods)
-            SizedBox(
-              width: largura,
-              child: InkWell(
+            InkWell(
                 onTap: () => context.go(m.caminho),
                 borderRadius: BorderRadius.circular(LfMedidas.cantoCaixa),
                 child: Container(
@@ -1386,9 +1476,8 @@ class AtalhosSeuPonto extends StatelessWidget {
                   ]),
                 ),
               ),
-            ),
-        ]);
-      }),
+        ],
+      ),
     );
   }
 }

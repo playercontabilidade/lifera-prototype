@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../dados/exemplos.dart';
 import '../acesso/modulo.dart';
 import '../design_system/lf.dart';
 import '../sessao/sessao.dart';
@@ -148,7 +147,7 @@ class _Linha extends StatelessWidget {
 void abrirNotificacoes(BuildContext context) {
   final s = context.sessao;
   final router = GoRouter.of(context);
-  final lista = Exemplos.notificacoes(s.empresa, s.perfil).where((n) {
+  final lista = s.notificacoes.where((n) {
     if (n.caminho.startsWith('/comunicacao') && !s.liberado(Modulo.comunicacao)) return false;
     if (n.caminho.startsWith('/aniversariantes') && !s.liberado(Modulo.aniversariantes)) return false;
     if (n.caminho.startsWith('/diretorio') && !s.liberado(Modulo.diretorio)) return false;

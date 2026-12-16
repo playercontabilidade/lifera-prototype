@@ -58,8 +58,10 @@ void main() {
     final s = SessaoDemo(empresa: Exemplos.construtora, perfil: Perfil.colaborador);
     await tester.pumpWidget(LiferaApp(sessao: s, inicial: '/humorometro'));
     await tester.pumpAndSettle();
-    expect(find.text('Por departamento'), findsNothing);
-    expect(find.textContaining('Clima da empresa'), findsOneWidget);
+    expect(find.text('Humor por departamento'), findsNothing);
+    expect(find.text('Muito ruim'), findsOneWidget);
+    // V3 (aprovada em 2026-12-01): o voto não mostra o modo; o aviso fica só na visão da gestão.
+    expect(find.text('O RH vê a sua resposta, para poder ajudar quando precisar.'), findsNothing);
   });
 
   testWidgets('Diretório em 1280 px seleciona no painel sem mudar a rota', (tester) async {
