@@ -24,7 +24,8 @@ List<(GrupoMenu, List<(Modulo, EstadoAcesso)>)> itensDoMenu(SessaoDemo s) => [
 
 List<(Modulo, EstadoAcesso)> _itens(SessaoDemo s, GrupoMenu g) => [
       for (final m in Modulo.values)
-        if (m.grupo == g && s.estado(m) != EstadoAcesso.oculto) (m, s.estado(m)),
+        // Configurar a Intranet fica no modal (botão do topo), não no menu lateral.
+        if (m.grupo == g && m != Modulo.adminIntranet && s.estado(m) != EstadoAcesso.oculto) (m, s.estado(m)),
     ];
 
 /// Algum módulo da Intranet está liberado para esta pessoa (R0c).

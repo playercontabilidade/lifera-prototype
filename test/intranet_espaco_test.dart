@@ -90,4 +90,20 @@ void main() {
     expect(Modulo.galeria.grupo.name, 'intranet');
     expect(Modulo.biblioteca.grupo.name, 'intranet');
   });
+
+  testWidgets('(g) Admin: Intranet não aparece no menu lateral; a configuração fica no modal', (tester) async {
+    await abrir(tester, Exemplos.construtora, Perfil.admin);
+    expect(find.text('Intranet'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Intranet')).dy, lessThan(100));
+    final admin = itensDoMenu(SessaoDemo(empresa: Exemplos.construtora, perfil: Perfil.admin))
+        .firstWhere((g) => g.$1 == GrupoMenu.admin)
+        .$2
+        .map((i) => i.$1);
+    expect(admin, isNot(contains(Modulo.adminIntranet)));
+    await tester.tap(find.text('Intranet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(Dialog), matching: find.byTooltip('Abrir menu')));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byType(Dialog), matching: find.text('Configurar a Intranet')), findsOneWidget);
+  });
 }
