@@ -1,5 +1,6 @@
 export 'componentes/lf_abas.dart';
 export 'componentes/lf_bloco_numerado.dart';
+export 'componentes/lf_bloco_redimensivel.dart';
 export 'componentes/lf_botao.dart';
 export 'componentes/lf_calendario_mes.dart';
 export 'componentes/lf_campos.dart';

@@ -40,7 +40,8 @@ void main() {
 
     testWidgets('modal: sem colega mostra erro; com colega e mensagem publica', (tester) async {
       final s = _sessao(Perfil.colaborador);
-      await _abrir(tester, s, '/inicio');
+      // I1: o compositor do feed ficou no Início da Intranet.
+      await _abrir(tester, s, '/intranet');
       await tester.tap(find.text('Reconhecimento'));
       await tester.pumpAndSettle();
       expect(find.text('Reconhecer colegas'), findsOneWidget);
@@ -68,10 +69,11 @@ void main() {
       if (hoje.isEmpty) return;
       final s = _sessao(Perfil.rh);
       s.alterarConfigAniversarios(s.configAniversarios.copiaCom(hora: '09:00'));
-      await _abrir(tester, s, '/inicio');
+      // I1: o mural de notícias ficou no Início da Intranet.
+      await _abrir(tester, s, '/intranet');
       expect(find.text('ANIVERSÁRIO · PUBLICADO ÀS 09:00 PELO RH'), findsOneWidget);
       s.alterarConfigAniversarios(s.configAniversarios.copiaCom(ligado: false));
-      await _abrir(tester, s, '/inicio');
+      await _abrir(tester, s, '/intranet');
       expect(find.textContaining('PUBLICADO ÀS 09:00'), findsNothing);
     });
 
@@ -79,7 +81,8 @@ void main() {
       if (hoje.isEmpty) return;
       final s = _sessao(Perfil.rh);
       s.pularAniversario(hoje.first.id);
-      await _abrir(tester, s, '/inicio');
+      // I1: o mural de notícias ficou no Início da Intranet.
+      await _abrir(tester, s, '/intranet');
       expect(find.text('Parabéns, ${hoje.first.primeiroNome}!'), findsNothing);
     });
   });

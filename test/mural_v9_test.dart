@@ -28,7 +28,8 @@ void main() {
 
   testWidgets('(a) colaborador posta e vê o post no topo do feed', (tester) async {
     final s = _sessao(Perfil.colaborador);
-    await _abrir(tester, s, '/inicio');
+    // I1: o compositor do feed ficou no Início da Intranet.
+    await _abrir(tester, s, '/intranet');
     await tester.enterText(find.byKey(const Key('compositor-texto')), 'Bom dia, pessoal da obra!');
     await tester.tap(find.widgetWithText(LfBotao, 'Publicar'));
     await tester.pumpAndSettle();

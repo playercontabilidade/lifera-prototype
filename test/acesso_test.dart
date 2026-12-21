@@ -59,6 +59,12 @@ void main() {
       expect(redirecionar('/comunicacao/c1', s), '/intranet/comunicacao/c1');
       expect(redirecionar('/espelho', s), isNull);
     });
+    test('Rede Vida: /inicio fica no Início, sem Intranet', () {
+      // I1: sem Intranet o Início deixa de cair em Pessoas, Humorômetro ou Espelho.
+      final s = SessaoDemo(empresa: tudo, perfil: Perfil.colaborador);
+      expect(redirecionar('/inicio', s), isNull);
+      expect(redirecionar('/', s), '/inicio');
+    });
     test('publicar comunicado só Admin e RH', () {
       expect(redirecionar('/comunicacao/novo', SessaoDemo(empresa: horizonte, perfil: Perfil.colaborador)), '/intranet/comunicacao');
       expect(redirecionar('/comunicacao/novo', SessaoDemo(empresa: horizonte, perfil: Perfil.rh)), '/intranet/comunicacao/novo');

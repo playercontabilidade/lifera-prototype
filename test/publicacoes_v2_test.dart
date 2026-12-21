@@ -17,6 +17,8 @@ Future<void> _abrir(WidgetTester tester, SessaoDemo s, String rota, {Size tamanh
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
+  // I1: desmonta o modal anterior; a chave fixa 'intranet-modal' reaproveitaria a rota interna.
+  await tester.pumpWidget(const SizedBox.shrink());
   await tester.pumpWidget(LiferaApp(key: ValueKey('${identityHashCode(s)}-$rota-${tamanho.width}'), sessao: s, inicial: rota));
   await tester.pumpAndSettle();
 }
@@ -73,9 +75,10 @@ void main() {
 
     // O mural mostra uma notícia por vez: o total "1 de N" sobe 1 em relação a uma sessão sem a publicação.
     String total() => tester.widget<Text>(find.byKey(const Key('mural-contador'))).data!.split(' de ').last.split(' ').first;
-    await _abrir(tester, _sessao(Perfil.rh), '/inicio');
+    // I1: o mural de notícias ficou no Início da Intranet.
+    await _abrir(tester, _sessao(Perfil.rh), '/intranet');
     final antes = int.parse(total());
-    await _abrir(tester, s, '/inicio');
+    await _abrir(tester, s, '/intranet');
     expect(int.parse(total()), antes + 1, reason: 'mural de notícias do Início');
   });
 

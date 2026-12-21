@@ -995,4 +995,60 @@ abstract final class Exemplos {
     AndamentoTrilha(nome: 'Eduardo Melo', etapasFeitas: 2),
     AndamentoTrilha(nome: 'Gustavo Pires', etapasFeitas: 0),
   ];
+
+  // --- Início por perfil (I4). Dados de exemplo, determinísticos, sem aleatório. ---
+
+  static double sementeInicio(String chave, double min, double max) {
+    final soma = chave.codeUnits.fold<int>(0, (a, b) => (a * 31 + b) % 1000);
+    return min + (soma / 1000) * (max - min);
+  }
+
+  /// 14 dias úteis até 16/12/2026, como no mockup do Início.
+  static List<String> ultimosDiasUteisInicio(int n) {
+    final dias = <String>[];
+    var d = DateTime(2026, 12, 16);
+    while (dias.length < n) {
+      if (d.weekday <= 5) {
+        dias.insert(0, '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}');
+      }
+      d = d.subtract(const Duration(days: 1));
+    }
+    return dias;
+  }
+
+  /// Presentes, atrasos e faltas (% dos escalados) da empresa, 14 dias.
+  static const presencaEmpresaInicio = [
+    [93.0, 94.0, 92.0, 95.0, 91.0, 94.0, 96.0, 93.0, 92.0, 94.0, 95.0, 90.0, 93.0, 92.0],
+    [4.0, 3.0, 5.0, 3.0, 6.0, 3.0, 2.0, 4.0, 5.0, 3.0, 3.0, 6.0, 4.0, 5.0],
+    [3.0, 3.0, 3.0, 2.0, 3.0, 3.0, 2.0, 3.0, 3.0, 3.0, 2.0, 4.0, 3.0, 3.0],
+  ];
+
+  /// Mesma série do time do gestor, ainda em %.
+  static const presencaTimeInicio = [
+    [100.0, 100.0, 89.0, 100.0, 100.0, 89.0, 100.0, 100.0, 100.0, 89.0, 100.0, 100.0, 100.0, 89.0],
+    [0.0, 0.0, 11.0, 0.0, 0.0, 11.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 11.0],
+    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 11.0, 0.0, 0.0, 0.0, 0.0],
+  ];
+
+  static const admissoesInicio = [3.0, 2.0, 4.0, 1.0, 3.0, 2.0];
+  static const desligamentosInicio = [1.0, 2.0, 1.0, 3.0, 1.0, 2.0];
+  static const mesesMovInicio = ['Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  static const mesesFeriasInicio = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun'];
+  static const datasHumorInicio = ['03/11', '10/11', '17/11', '24/11', '01/12', '08/12'];
+
+  // --- Início do colaborador (I5). Exemplo: o app ainda não traz intervalo, banco do dia nem as 3 pendências. ---
+
+  static const intervaloJornadaInicio = '11:01 – 12:03 · 1h02';
+  static const bancoHojeInicio = '+0h42';
+  static const progressoJornadaInicio = 0.58;
+  static const semanaColaboradorInicio = [8.9, 8.7, 5.1, 0.0, 0.0, 0.0, 0.0];
+  static const bancoMesesInicio = [-4.5, -1.0, 3.5, 6.0, 10.4, 12.5];
+  static const mesesBancoInicio = ['Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+  /// Três pendências de exemplo do colaborador. Hoje o app só tem a primeira em [pendencias].
+  static const pendenciasColaboradorInicio = [
+    Pendencia(titulo: 'Ajuste de 18/11 recusado', detalhe: 'Motivo: falta comprovante. Envie de novo.', modulo: Modulo.ajustes, tom: LfTom.erro),
+    Pendencia(titulo: 'Assinar o espelho de novembro', detalhe: 'Prazo: 05/12', modulo: Modulo.espelho, tom: LfTom.aviso),
+    Pendencia(titulo: 'Atestado de 10/12 em validação', detalhe: 'Enviado há 5 dias', modulo: Modulo.atestados, tom: LfTom.info),
+  ];
 }

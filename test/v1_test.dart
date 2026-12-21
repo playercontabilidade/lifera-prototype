@@ -21,7 +21,8 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final s = SessaoDemo(empresa: Exemplos.construtora, perfil: Perfil.colaborador);
-    await tester.pumpWidget(LiferaApp(sessao: s, inicial: '/inicio'));
+    // I1: o feed da Intranet ficou no modal; o /inicio do sistema é outra tela.
+    await tester.pumpWidget(LiferaApp(sessao: s, inicial: '/intranet'));
     await tester.pumpAndSettle();
 
     final mural = tester.getTopLeft(find.byType(MuralNoticias));
@@ -39,7 +40,8 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final s = SessaoDemo(empresa: Exemplos.construtora, perfil: Perfil.admin);
-    await tester.pumpWidget(LiferaApp(sessao: s, inicial: '/inicio'));
+    // I1: mural e posts continuam no Início da Intranet, agora em /intranet.
+    await tester.pumpWidget(LiferaApp(sessao: s, inicial: '/intranet'));
     await tester.pumpAndSettle();
 
     expect(find.text('Atalhos'), findsNothing);
@@ -55,7 +57,8 @@ void main() {
     }
 
     final muralBox = tester.renderObject<RenderBox>(find.byType(MuralNoticias));
-    final esperado = 1920 - LfMedidas.menuLargura - 2 * LfMedidas.e32;
+    // Modal: margem 32, menu recolhido 64, padding da página 32 em tela larga.
+    final esperado = 1920 - 2 * LfMedidas.e32 - LfMedidas.menuRecolhido - 2 * LfMedidas.e32;
     expect(muralBox.size.width, esperado);
     final postBox = tester.renderObject<RenderBox>(posts.first);
     expect(postBox.size.width, esperado);
@@ -65,7 +68,8 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1440, 1200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final colab = SessaoDemo(empresa: Exemplos.construtora, perfil: Perfil.colaborador);
-    await tester.pumpWidget(LiferaApp(sessao: colab, inicial: '/inicio'));
+    // I1: a faixa de humor do feed continua no Início da Intranet.
+    await tester.pumpWidget(LiferaApp(sessao: colab, inicial: '/intranet'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip(Humor.bom.rotulo));
     await tester.pumpAndSettle();
@@ -74,7 +78,7 @@ void main() {
 
     for (final p in [Perfil.admin, Perfil.rh]) {
       final s = SessaoDemo(empresa: Exemplos.construtora, perfil: p);
-      await tester.pumpWidget(LiferaApp(sessao: s, inicial: '/inicio'));
+      await tester.pumpWidget(LiferaApp(sessao: s, inicial: '/intranet'));
       await tester.pumpAndSettle();
       expect(find.text('Como você está hoje?'), findsNothing);
     }
@@ -84,7 +88,8 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1440, 1200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final s = SessaoDemo(empresa: Exemplos.construtora, perfil: Perfil.admin);
-    await tester.pumpWidget(LiferaApp(sessao: s, inicial: '/inicio'));
+    // I1: o mural de notícias ficou no Início da Intranet.
+    await tester.pumpWidget(LiferaApp(sessao: s, inicial: '/intranet'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('mural-contador')), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(const Key('mural-contador'))).data, startsWith('1 de '));
@@ -100,7 +105,8 @@ void main() {
     await tester.pumpWidget(
       MediaQuery(
         data: const MediaQueryData(disableAnimations: true, size: Size(1440, 1200)),
-        child: LiferaApp(sessao: s, inicial: '/inicio'),
+        // I1: o mural da Intranet abre em /intranet.
+        child: LiferaApp(sessao: s, inicial: '/intranet'),
       ),
     );
     await tester.pumpAndSettle();

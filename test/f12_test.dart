@@ -27,16 +27,17 @@ void main() {
     expect(intranet.every((i) => i.$2 == EstadoAcesso.bloqueado), isTrue);
   });
 
-  testWidgets('(b) Rede Vida + Admin: /inicio abre Pessoas, sem o convite do Início', (tester) async {
+  testWidgets('(b) Rede Vida + Admin: /inicio abre o Início, sem o convite antigo', (tester) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final s = SessaoDemo(empresa: Exemplos.redeVida, perfil: Perfil.admin);
     await tester.pumpWidget(LiferaApp(sessao: s, inicial: '/inicio'));
     await tester.pumpAndSettle();
-    // R0c: sem Intranet, o Admin abre em Pessoas. O convite ficava no Início.
+    // I1: sem Intranet o Admin fica no Início; o convite antigo não volta.
     expect(find.text('Conhecer a Intranet'), findsNothing);
-    expect(find.text('Pessoas'), findsWidgets);
+    expect(find.textContaining(s.eu.primeiroNome), findsWidgets);
+    expect(find.text('Início'), findsWidgets);
   });
 
   test('(c) Horizonte + Colaborador: grupo Intranet com 7 itens', () {

@@ -16,6 +16,8 @@ Future<void> _abrir(WidgetTester tester, SessaoDemo s, String rota, {Size tamanh
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
+  // I1: desmonta o modal anterior; a chave fixa 'intranet-modal' reaproveitaria a rota interna.
+  await tester.pumpWidget(const SizedBox.shrink());
   await tester.pumpWidget(LiferaApp(key: ValueKey('${identityHashCode(s)}-$rota-${tamanho.width}'), sessao: s, inicial: rota));
   await tester.pumpAndSettle();
 }
@@ -46,8 +48,8 @@ void main() {
     expect(s.configIntranet.frasesDe('Aniversário').last, 'Parabéns, [nome]! Dia de festa no canteiro.');
     expect(s.configIntranet.frasesDe('Boas-vindas').last, 'Chegou gente nova no time!');
 
-    // Compositor do Início.
-    await _abrir(tester, s, '/inicio');
+    // I1: o compositor do feed ficou no Início da Intranet.
+    await _abrir(tester, s, '/intranet');
     await tester.tap(find.text('Frase pronta'));
     await tester.pumpAndSettle();
     expect(find.text('Chegou gente nova no time!'), findsOneWidget);
@@ -185,7 +187,8 @@ void main() {
     // A demonstração troca de perfil na mesma sessão: depois de "Só RH", o colaborador perde o Compositor.
     rh.trocarPerfil(Perfil.colaborador);
     expect(rh.podePublicarNoMural, isFalse);
-    await _abrir(tester, rh, '/inicio');
+    // I1: o compositor do feed ficou no Início da Intranet.
+    await _abrir(tester, rh, '/intranet');
     expect(find.byKey(const Key('compositor-texto')), findsNothing);
     rh.trocarPerfil(Perfil.gestor);
     expect(rh.podePublicarNoMural, isFalse);

@@ -32,13 +32,13 @@ List<(Modulo, EstadoAcesso)> _itens(SessaoDemo s, GrupoMenu g) => [
 bool temIntranetLiberada(SessaoDemo s) =>
     Modulo.values.any((m) => m.produto == Produto.intranet && s.liberado(m));
 
-/// Sem Intranet, o item Início some do menu. Com Intranet, fica.
-bool mostraInicioNoMenu(SessaoDemo s) => temIntranetLiberada(s);
+/// Início para todos, com ou sem Intranet (I1).
+bool mostraInicioNoMenu(SessaoDemo s) => true;
 
 /// Botão do topo: quem tem Intranet, e o Admin mesmo sem ela. Celular fica de fora.
 bool mostraBotaoIntranet(SessaoDemo s) => temIntranetLiberada(s) || s.perfil == Perfil.admin;
 
-/// Sem Intranet, `/inicio` só redireciona. RH e Admin em Pessoas; Colaborador no Espelho;
+/// Sem Intranet, `/intranet` redireciona. RH e Admin em Pessoas; Colaborador no Espelho;
 /// Gestor na primeira rota liberada do menu dele.
 String destinoSemIntranet(SessaoDemo s) {
   if (s.perfil == Perfil.admin || s.perfil == Perfil.rh) return '/pessoas';

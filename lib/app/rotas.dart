@@ -10,7 +10,7 @@ import '../modulos/admin/admin_usuarios_tela.dart';
 import '../modulos/conheca/conheca_tela.dart';
 import '../modulos/em_construcao_tela.dart';
 import '../modulos/intranet/humorometro/humorometro_tela.dart';
-import '../modulos/intranet/inicio/inicio_tela.dart';
+import '../modulos/inicio/inicio_tela.dart';
 import '../modulos/intranet/inicio/mural_post_tela.dart';
 import '../modulos/intranet/intranet_modal.dart';
 import '../modulos/intranet/tarefas/checklist_gerado_tela.dart';
@@ -37,10 +37,8 @@ final _navegadorRaiz = GlobalKey<NavigatorState>(debugLabel: 'raiz');
 
 /// Guarda de acesso (spec §8.2 e §9.1). Função pura para poder ser testada.
 String? redirecionar(String caminho, SessaoDemo s) {
-  if (caminho == '/' || caminho.isEmpty) return temIntranetLiberada(s) ? '/inicio' : destinoSemIntranet(s);
-
-  // R0c: sem Intranet, /inicio continua existindo e só redireciona.
-  if (caminho == '/inicio' && !temIntranetLiberada(s)) return destinoSemIntranet(s);
+  // I1: / e /inicio abrem o Início para qualquer perfil, com ou sem Intranet.
+  if (caminho == '/' || caminho.isEmpty) return '/inicio';
 
   // R0b2: rotas antigas da Intranet → `/intranet/...`, com a mesma guarda de acesso.
   final naIntranet = caminhoNaIntranet(caminho);

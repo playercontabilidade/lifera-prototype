@@ -10,8 +10,6 @@ import 'package:lifera/core/casca/lf_casca.dart';
 import 'package:lifera/core/design_system/lf.dart';
 import 'package:lifera/core/sessao/sessao.dart';
 import 'package:lifera/dados/exemplos.dart';
-import 'package:lifera/modulos/espelho/espelho_tela.dart';
-import 'package:lifera/modulos/pessoas/colaboradores_tela.dart';
 
 void main() {
   setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -33,18 +31,19 @@ void main() {
     return find.descendant(of: find.ancestor(of: menu, matching: find.byType(ListView)).first, matching: find.text('Início')).evaluate().isNotEmpty;
   }
 
-  testWidgets('Rede Vida RH abre em Pessoas e não vê Início nem o botão Intranet', (tester) async {
+  testWidgets('Rede Vida RH abre no Início, vê o item e não vê o botão Intranet', (tester) async {
     await abrir(tester, Exemplos.redeVida, Perfil.rh);
-    expect(caminho(tester), '/pessoas/colaboradores');
-    expect(find.byType(ColaboradoresTela), findsOneWidget);
-    expect(menuTemInicio(tester), isFalse);
+    // I1: Início para todos, com ou sem Intranet.
+    expect(caminho(tester), '/inicio');
+    expect(menuTemInicio(tester), isTrue);
     expect(find.text('Intranet'), findsNothing);
   });
 
-  testWidgets('Rede Vida Admin abre em Pessoas, vê o botão e o modal com cadeados', (tester) async {
+  testWidgets('Rede Vida Admin abre no Início, vê o botão e o modal com cadeados', (tester) async {
     await abrir(tester, Exemplos.redeVida, Perfil.admin);
-    expect(caminho(tester), '/pessoas/colaboradores');
-    expect(menuTemInicio(tester), isFalse);
+    // I1: sem Intranet o Admin também fica no Início; o botão e os cadeados não mudam.
+    expect(caminho(tester), '/inicio');
+    expect(menuTemInicio(tester), isTrue);
     expect(find.text('Intranet'), findsWidgets);
     expect(find.byIcon(Icons.hub_outlined), findsNothing);
 
@@ -61,18 +60,19 @@ void main() {
     expect(find.text('Pedido enviado para o comercial'), findsOneWidget);
   });
 
-  testWidgets('Rede Vida Gestor abre na primeira rota liberada do menu', (tester) async {
-    final s = await abrir(tester, Exemplos.redeVida, Perfil.gestor);
-    expect(caminho(tester), destinoSemIntranet(s));
-    expect(menuTemInicio(tester), isFalse);
+  testWidgets('Rede Vida Gestor abre no Início e não vê o botão Intranet', (tester) async {
+    await abrir(tester, Exemplos.redeVida, Perfil.gestor);
+    // I1: Gestor sem Intranet também entra no Início.
+    expect(caminho(tester), '/inicio');
+    expect(menuTemInicio(tester), isTrue);
     expect(find.text('Intranet'), findsNothing);
   });
 
-  testWidgets('Rede Vida Colaborador abre no Espelho e não vê Início', (tester) async {
+  testWidgets('Rede Vida Colaborador abre no Início e vê o item Início', (tester) async {
     await abrir(tester, Exemplos.redeVida, Perfil.colaborador);
-    expect(caminho(tester), '/espelho');
-    expect(find.byType(EspelhoTela), findsOneWidget);
-    expect(menuTemInicio(tester), isFalse);
+    // I1: Colaborador sem Intranet também entra no Início.
+    expect(caminho(tester), '/inicio');
+    expect(menuTemInicio(tester), isTrue);
     expect(find.text('Intranet'), findsNothing);
   });
 
@@ -89,13 +89,13 @@ void main() {
     expect(intranet, lessThan(ajuda));
   });
 
-  test('sem Intranet, /inicio redireciona por perfil', () {
-    String destino(Perfil perfil) => redirecionar('/inicio', SessaoDemo(empresa: Exemplos.redeVida, perfil: perfil))!;
-    expect(destino(Perfil.rh), '/pessoas');
-    expect(destino(Perfil.admin), '/pessoas');
-    expect(destino(Perfil.colaborador), '/espelho');
+  test('sem Intranet, /inicio fica no Início para todos os perfis', () {
+    // I1: /inicio deixa de redirecionar; destinoSemIntranet segue só em /intranet.
+    for (final perfil in Perfil.values) {
+      expect(redirecionar('/inicio', SessaoDemo(empresa: Exemplos.redeVida, perfil: perfil)), isNull);
+    }
     final gestor = SessaoDemo(empresa: Exemplos.redeVida, perfil: Perfil.gestor);
-    expect(redirecionar('/inicio', gestor), destinoSemIntranet(gestor));
+    expect(redirecionar('/intranet', gestor), destinoSemIntranet(gestor));
     expect(destinoSemIntranet(gestor), isNot('/inicio'));
   });
 }
