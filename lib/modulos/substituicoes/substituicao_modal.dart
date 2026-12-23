@@ -21,13 +21,15 @@ String textoJornadas(List<Jornada> js) => js.isEmpty
     : js.map((j) => '${Fmt.horaDoDia(j.entrada)} às ${Fmt.horaDoDia(j.saida)}').join(' e ');
 
 /// Modal "Nova substituição" (Ponto F5, spec §6.5, D7 a D9). Nada grava.
-void abrirSubstituicaoModal(BuildContext context) {
+/// Parâmetros opcionais (Espelho E2): valores iniciais de tipo, data e original.
+void abrirSubstituicaoModal(BuildContext context, {TipoSubstituicao? tipo, DateTime? data, String? originalId}) {
   final s = context.sessao;
   final ativos = [for (final p in s.pessoas) if (p.ativo) p];
-  var tipo = TipoSubstituicao.programada;
-  final data = TextEditingController(text: LfCampoData.formatar(Exemplos.hoje));
-  var original = ativos.first.id;
-  var substituto = ativos[1].id;
+  var tipoSel = tipo ?? TipoSubstituicao.programada;
+  final dataCtrl = TextEditingController(text: LfCampoData.formatar(data ?? Exemplos.hoje));
+  var original = originalId ?? ativos.first.id;
+  if (!ativos.any((p) => p.id == original)) original = ativos.first.id;
+  var substituto = ativos.firstWhere((p) => p.id != original, orElse: () => ativos.first).id;
   final motivo = TextEditingController();
   final obs = TextEditingController();
   var passo = 1;
@@ -38,7 +40,7 @@ void abrirSubstituicaoModal(BuildContext context) {
   Widget erro(String texto) =>
       Padding(padding: const EdgeInsets.only(top: 6), child: Text(texto, style: LfTexto.rotulo.copyWith(color: LfCores.erroTexto)));
 
-  bool valido() => original != substituto && LfCampoData.ler(data.text.trim()) != null;
+  bool valido() => original != substituto && LfCampoData.ler(dataCtrl.text.trim()) != null;
 
   lfAbrirModal<void>(
     context,
@@ -53,7 +55,7 @@ void abrirSubstituicaoModal(BuildContext context) {
         return false;
       }
       // D8: troca de turno passa pela confirmação antes de salvar.
-      if (tipo == TipoSubstituicao.trocaDeTurno && passo == 1) {
+      if (tipoSel == TipoSubstituicao.trocaDeTurno && passo == 1) {
         atualizar?.call(() => passo = 2);
         return false;
       }
@@ -68,7 +70,7 @@ void abrirSubstituicaoModal(BuildContext context) {
           const SizedBox(height: 12),
           LfLinhaDado(icone: Icons.person_outline, rotulo: '${nome(original)} assume', valor: 'a jornada de ${nome(substituto)}'),
           LfLinhaDado(icone: Icons.person_outline, rotulo: '${nome(substituto)} assume', valor: 'a jornada de ${nome(original)}'),
-          LfLinhaDado(icone: Icons.event_outlined, rotulo: 'Data', valor: data.text),
+          LfLinhaDado(icone: Icons.event_outlined, rotulo: 'Data', valor: dataCtrl.text),
           const SizedBox(height: 10),
           Align(
             alignment: Alignment.centerLeft,
@@ -76,23 +78,23 @@ void abrirSubstituicaoModal(BuildContext context) {
           ),
         ]);
       }
-      final jornadas = jornadasDoOriginal(s, original, LfCampoData.ler(data.text.trim()));
+      final jornadas = jornadasDoOriginal(s, original, LfCampoData.ler(dataCtrl.text.trim()));
       return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: LfSelecao<TipoSubstituicao>(
               largura: double.infinity,
               rotulo: 'Tipo',
-              valor: tipo,
+              valor: tipoSel,
               opcoes: TipoSubstituicao.values,
               rotuloDe: (t) => t.rotulo,
-              aoMudar: (v) => set(() => tipo = v),
+              aoMudar: (v) => set(() => tipoSel = v),
             ),
           ),
           const SizedBox(width: 12),
           SizedBox(
             width: 170,
-            child: LfCampoData(rotulo: 'Data', obrigatorio: true, controlador: data, aoMudar: (_) => set(() {})),
+            child: LfCampoData(rotulo: 'Data', obrigatorio: true, controlador: dataCtrl, aoMudar: (_) => set(() {})),
           ),
         ]),
         const SizedBox(height: 14),
@@ -122,7 +124,7 @@ void abrirSubstituicaoModal(BuildContext context) {
         LfCampo(rotulo: 'Motivo', dica: 'Até 500 caracteres', controlador: motivo),
         const SizedBox(height: 14),
         LfCampo(rotulo: 'Observação', dica: 'Até 500 caracteres', linhas: 3, controlador: obs),
-        if (tipo == TipoSubstituicao.trocaDeTurno) ...[
+        if (tipoSel == TipoSubstituicao.trocaDeTurno) ...[
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerLeft,

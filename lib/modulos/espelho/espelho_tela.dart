@@ -6,9 +6,13 @@ import '../../core/sessao/sessao.dart';
 import '../../core/util/formatos.dart';
 import '../../dados/exemplos.dart';
 import '../../dados/modelos.dart';
+import '../../dados/ponto/enums_ponto.dart';
 import '../../dados/ponto/escalas_ponto.dart';
 import '../../dados/ponto/espelho_ponto.dart';
 import '../../dados/ponto/ponto_exemplos.dart';
+import '../substituicoes/substituicao_modal.dart';
+import 'espelho_batida.dart';
+import 'espelho_folha.dart';
 
 const _diasSemana = [
   'Segunda-feira',
@@ -78,11 +82,13 @@ class _EspelhoTelaState extends State<EspelhoTela> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_pessoaAplicada.isEmpty) {
-      final ops = _opcoes(context.sessao);
-      final id = ops.isEmpty ? context.sessao.eu.id : ops.first.id;
+    final ops = _opcoes(context.sessao);
+    final id = ops.isEmpty ? context.sessao.eu.id : ops.first.id;
+    // Troca de perfil com a tela aberta: a pessoa anterior pode sair da lista (D2).
+    if (_pessoaAplicada.isEmpty || !ops.any((p) => p.id == _pessoaAplicada)) {
       _pessoaRascunho = id;
       _pessoaAplicada = id;
+      _marcacao = null;
     }
   }
 
@@ -241,7 +247,7 @@ class _EspelhoTelaState extends State<EspelhoTela> {
           'Saldo ${saldoHoras(resumo.saldoTotal, sinal: true)} e ${Fmt.plural(resumo.faltas, 'falta', 'faltas')} de ${Fmt.diaMes(_inicioAplicado)} a ${Fmt.diaMes(_fimAplicado)}',
       texto:
           '${pessoa.nome} · ${pessoa.cargo} · ${pessoa.departamento}. Escala em vigência: ${escalaAtual?.$2.nome ?? '—'}, jornada ${_textoJornada(escalaAtual?.$2, Exemplos.hoje)}.',
-      acao: LfBotao.claro(rotulo: 'Imprimir folha', icone: Icons.print_outlined, aoTocar: () {}),
+      acao: LfBotao.claro(rotulo: 'Imprimir folha', icone: Icons.print_outlined, aoTocar: () => abrirFolhaPresenca(context, pessoa, resumo)),
     );
 
     final indicadores = LayoutBuilder(builder: (context, c) {
@@ -287,8 +293,13 @@ class _EspelhoTelaState extends State<EspelhoTela> {
                   (d.falta || d.ehHoje || (d.tipo == TipoDiaEspelho.feriado && d.marcacoes.isEmpty)),
               podeAjustar: !gestao && (d.falta || (d.faltando > 0 && !d.ehHoje)),
               aoEscolher: (m) => setState(() => _marcacao = m),
-              aoCobrir: () {},
-              aoPedirAjuste: () {},
+              aoCobrir: () => abrirSubstituicaoModal(
+                context,
+                tipo: TipoSubstituicao.coberturaPorAusencia,
+                data: d.data,
+                originalId: pessoa.id,
+              ),
+              aoPedirAjuste: () => lfAviso(context, 'No app, abre "Pedir ajuste de ponto" com a data ${Fmt.data(d.data)}.'),
             ),
           ],
         ]),
@@ -297,16 +308,7 @@ class _EspelhoTelaState extends State<EspelhoTela> {
 
     final lateral = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const LfTituloGrupo('Marcação escolhida'),
-      LfCartao(
-        key: const ValueKey('espelho-cartao-marcacao'),
-        filho: marcacao == null
-            ? const LfVazio(
-                icone: Icons.fingerprint_outlined,
-                titulo: 'Nenhuma marcação no período',
-                texto: 'Escolha outro período ou outro colaborador.',
-              )
-            : Text(horaSeg(marcacao.quando), style: LfTexto.kpi.copyWith(fontSize: 30, fontFeatures: const [FontFeature.tabularFigures()])),
-      ),
+      EspelhoBatida(marcacao: marcacao, pessoa: pessoa, gestao: gestao),
       const SizedBox(height: 16),
       LfCartao(
         titulo: 'Escalas no período',
