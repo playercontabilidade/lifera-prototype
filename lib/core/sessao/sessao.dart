@@ -5,6 +5,7 @@ import '../../dados/modelos.dart';
 import '../../dados/ponto/agenda_ponto.dart';
 import '../../dados/ponto/cadastros_ponto.dart';
 import '../../dados/ponto/escalas_ponto.dart';
+import '../../dados/ponto/espelho_abas.dart';
 import '../../dados/ponto/espelho_ponto.dart';
 import '../../dados/ponto/ponto_exemplos.dart';
 import '../acesso/acesso.dart';
@@ -88,6 +89,7 @@ class SessaoDemo extends ChangeNotifier {
   List<BloqueioAcesso> get bloqueios => PontoExemplos.bloqueios(empresa);
   List<Marcacao> get marcacoes => PontoExemplos.marcacoes(empresa);
   List<VigenciaEscala> get vigenciasEscala => PontoExemplos.vigencias(empresa);
+  List<CienciaPonto> get ciencias => PontoExemplos.ciencias(empresa);
   List<AlteracaoCadastro> alteracoesDe(String pessoaId) =>
       [for (final a in PontoExemplos.alteracoes(empresa)) if (a.pessoaId == pessoaId) a];
 

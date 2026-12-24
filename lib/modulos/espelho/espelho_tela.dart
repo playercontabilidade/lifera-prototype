@@ -8,11 +8,14 @@ import '../../dados/exemplos.dart';
 import '../../dados/modelos.dart';
 import '../../dados/ponto/enums_ponto.dart';
 import '../../dados/ponto/escalas_ponto.dart';
+import '../../dados/ponto/espelho_abas.dart';
 import '../../dados/ponto/espelho_ponto.dart';
 import '../../dados/ponto/ponto_exemplos.dart';
 import '../substituicoes/substituicao_modal.dart';
 import 'espelho_batida.dart';
 import 'espelho_folha.dart';
+import 'espelho_ciencias.dart';
+import 'espelho_inconsistencias.dart';
 
 const _diasSemana = [
   'Segunda-feira',
@@ -184,6 +187,20 @@ class _EspelhoTelaState extends State<EspelhoTela> {
     }
 
     final resumo = _resumo(s, pessoa);
+    final hoje = Exemplos.hoje;
+    final contagemInconsistencias = gestao
+        ? inconsistenciasDoPeriodo(
+            pessoas: ops,
+            inicio: DateTime(hoje.year, hoje.month, 1),
+            fim: DateTime(hoje.year, hoje.month + 1, 0),
+            hoje: hoje,
+            escalas: s.escalas,
+            vigencias: s.vigenciasEscala,
+            feriados: s.feriados,
+            marcacoes: s.marcacoes,
+            ciencias: s.ciencias,
+          ).length
+        : 0;
     final marcacao = _marcacao ?? _padraoMarcacao(resumo);
     final escalaAtual = resumo.escalasPeriodo.where((e) => e.$1.fim == null).firstOrNull ?? resumo.escalasPeriodo.firstOrNull;
     final podeCobrirModulo = s.liberado(Modulo.substituicoes);
@@ -334,7 +351,7 @@ class _EspelhoTelaState extends State<EspelhoTela> {
         LfAbas<String>(
           abas: [
             const LfAba('espelho', 'Espelho'),
-            LfAba('inconsistencias', 'Inconsistências', contagem: resumo.faltas),
+            LfAba('inconsistencias', 'Inconsistências', contagem: contagemInconsistencias),
             const LfAba('sincronizacao', 'Sincronização'),
             const LfAba('ciencias', 'Ciências'),
           ],
@@ -343,7 +360,11 @@ class _EspelhoTelaState extends State<EspelhoTela> {
         ),
         const SizedBox(height: LfMedidas.e16),
       ],
-      if (_aba != 'espelho')
+      if (_aba == 'inconsistencias')
+        EspelhoInconsistencias(pessoas: ops)
+      else if (_aba == 'ciencias')
+        EspelhoCiencias(pessoas: ops)
+      else if (_aba != 'espelho')
         LfCartao(
           filho: LfVazio(
             icone: Icons.construction_outlined,

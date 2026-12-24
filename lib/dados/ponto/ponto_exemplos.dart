@@ -3,6 +3,7 @@ import '../modelos.dart';
 import 'agenda_ponto.dart';
 import 'cadastros_ponto.dart';
 import 'enums_ponto.dart';
+import 'espelho_abas.dart';
 import 'espelho_ponto.dart';
 import 'escalas_ponto.dart';
 import '../../core/acesso/acesso.dart';
@@ -640,6 +641,76 @@ abstract final class PontoExemplos {
       ajustada: ajustada,
       justificativa: justificativa,
     );
+  }
+
+  /// Ciências de exemplo. Pessoas com ponto, na ordem de [Exemplos.pessoas].
+  static List<CienciaPonto> ciencias(Empresa e) {
+    final ps = [for (final p in Exemplos.pessoas(e)) if (p.controlePonto) p];
+    if (ps.isEmpty) return const [];
+    Pessoa p(int i) => ps[i % ps.length];
+    final hoje = Exemplos.hoje;
+    DateTime quando(int dias, int h, int m) =>
+        DateTime(hoje.year, hoje.month, hoje.day, h, m).subtract(Duration(days: dias));
+
+    const resumoInc = 'Há marcações ausentes no dia de referência. Confira o Espelho e, se precisar, peça o ajuste.';
+    return [
+      CienciaPonto(
+        id: 'c1',
+        publicacao: publicacaoInconsistencias,
+        pessoaId: p(0).id,
+        nsc: 52,
+        quando: quando(1, 9, 14),
+        dispositivo: 'Chrome Desktop',
+        resumo: resumoInc,
+        horarioDispositivo: '09:14:00',
+        fuso: 'America/Sao_Paulo',
+        ip: '200.1.2.3',
+        hash: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678',
+        versaoApp: 'web',
+      ),
+      CienciaPonto(
+        id: 'c2',
+        publicacao: 'Comunicado: escala de fim de ano',
+        pessoaId: p(1).id,
+        nsc: 51,
+        quando: quando(3, 16, 42),
+        dispositivo: 'Safari Mobile',
+        resumo: 'A escala dos dias 24 e 31 sai nesta semana. Leia o comunicado e confirme a ciência.',
+        horarioDispositivo: '16:41:00',
+        fuso: 'America/Sao_Paulo',
+        ip: '200.1.2.8',
+        hash: 'b2c3d4e5f60718293a4b5c6d7e8f9012345678a1',
+        versaoApp: '3.4.1',
+      ),
+      CienciaPonto(
+        id: 'c3',
+        publicacao: publicacaoInconsistencias,
+        pessoaId: p(2).id,
+        nsc: 50,
+        quando: quando(5, 8, 5),
+        dispositivo: 'Chrome Desktop',
+        resumo: resumoInc,
+        horarioDispositivo: '08:05:00',
+        fuso: 'America/Sao_Paulo',
+        ip: '200.1.2.11',
+        hash: 'c3d4e5f60718293a4b5c6d7e8f9012345678a1b2',
+        versaoApp: 'web',
+      ),
+      CienciaPonto(
+        id: 'c4',
+        publicacao: 'Política de banco de horas',
+        pessoaId: p(3).id,
+        nsc: 49,
+        quando: quando(12, 11, 20),
+        dispositivo: 'Edge Desktop',
+        resumo: 'O saldo do banco fecha no último dia útil do mês. Dúvidas com o RH.',
+        horarioDispositivo: '11:19:00',
+        fuso: 'America/Sao_Paulo',
+        ip: '200.1.2.4',
+        hash: 'd4e5f60718293a4b5c6d7e8f9012345678a1b2c3',
+        versaoApp: 'web',
+      ),
+    ];
   }
 
   static List<AlteracaoCadastro> alteracoes(Empresa e) {
