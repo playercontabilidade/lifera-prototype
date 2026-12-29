@@ -121,7 +121,7 @@ class _LfCascaState extends State<LfCasca> {
                   _Topo(compacto: true, marcaRecolhida: false, ativo: ativo),
                   Expanded(child: Stack(children: [
                     Positioned.fill(child: child),
-                    Positioned.fill(child: ChatIaCamada(key: _chat)),
+                    Positioned.fill(child: ChatIaCamada(key: _chat, noInicio: widget.caminho == '/inicio')),
                   ])),
                 ],
               ),
@@ -151,7 +151,7 @@ class _LfCascaState extends State<LfCasca> {
                         Expanded(child: child),
                       ],
                     )),
-                    Positioned.fill(child: ChatIaCamada(key: _chat)),
+                    Positioned.fill(child: ChatIaCamada(key: _chat, noInicio: widget.caminho == '/inicio')),
                   ]),
                 ),
               ],

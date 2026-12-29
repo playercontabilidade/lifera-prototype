@@ -29,7 +29,10 @@ String _donoDe(SessaoDemo s) => '${s.empresa.id}/${s.perfil.name}';
 /// Camada do Chat IA sobre a área abaixo do topo da casca.
 /// Só a bola e o painel recebem toques; o resto passa para a tela de baixo.
 class ChatIaCamada extends StatefulWidget {
-  const ChatIaCamada({super.key});
+  const ChatIaCamada({super.key, this.noInicio = false});
+
+  /// A apresentação do Lify só aparece no Início.
+  final bool noInicio;
 
   @override
   State<ChatIaCamada> createState() => _ChatIaCamadaState();
@@ -49,6 +52,9 @@ class _ChatIaCamadaState extends State<ChatIaCamada> {
   /// Posição relativa (0 a 1) dentro da área livre, para sobreviver ao redimensionamento.
   Offset _pos = const Offset(1, 1);
   bool _aberto = false;
+
+  /// Apresentação ao lado da bola até ser fechada ou o chat ser aberto.
+  bool _apresentar = true;
   bool _arrastando = false;
   bool _pensando = false;
   bool _teclado = false;
@@ -92,7 +98,10 @@ class _ChatIaCamadaState extends State<ChatIaCamada> {
 
   void _alternar({required bool teclado}) {
     _teclado = teclado;
-    setState(() => _aberto = !_aberto);
+    setState(() {
+      _aberto = !_aberto;
+      _apresentar = false;
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (!_aberto && !_focoBola.hasFocus) _porClique = !_teclado;
@@ -196,6 +205,16 @@ class _ChatIaCamadaState extends State<ChatIaCamada> {
                   rect: painel,
                   child: Focus(focusNode: _focoPainel, child: _painel(s)),
                 ),
+              if (_apresentar && widget.noInicio && !_arrastando)
+                Positioned.fill(
+                  child: CustomSingleChildLayout(
+                    delegate: _AoLadoDaBola(bola, area, aEsquerda: _pos.dx > 0.5),
+                    child: _Apresentacao(
+                      aoAbrir: () => _alternar(teclado: false),
+                      aoFechar: () => setState(() => _apresentar = false),
+                    ),
+                  ),
+                ),
               if (!(celular && _aberto))
                 Positioned.fromRect(
                   rect: bola,
@@ -209,7 +228,7 @@ class _ChatIaCamadaState extends State<ChatIaCamada> {
                     }),
                     child: Semantics(
                       button: true,
-                      label: _aberto ? 'Fechar Chat IA' : 'Abrir Chat IA. Arraste ou use as setas para mover.',
+                      label: _aberto ? 'Fechar Lify' : 'Abrir Lify. Arraste ou use as setas para mover.',
                       onTap: () => _alternar(teclado: _teclado),
                       child: MouseRegion(
                         cursor: _arrastando ? SystemMouseCursors.grabbing : SystemMouseCursors.click,
@@ -269,7 +288,7 @@ class _ChatIaCamadaState extends State<ChatIaCamada> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Chat IA', style: LfTexto.tituloTela.copyWith(fontSize: 17, color: LfCores.superficie)),
+                        Text('Lify', style: LfTexto.tituloTela.copyWith(fontSize: 17, color: LfCores.superficie)),
                         const SizedBox(height: 2),
                         Row(
                           children: [
@@ -415,8 +434,6 @@ class _ChatIaCamadaState extends State<ChatIaCamada> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Olá, ${s.eu.primeiroNome}. O que você quer saber?', style: LfTexto.forte.copyWith(fontSize: 16)),
-        const SizedBox(height: 16),
         if (gestao.isNotEmpty) ...[
           Container(
             padding: const EdgeInsets.fromLTRB(12, 10, 10, 2),
@@ -476,6 +493,78 @@ class _ChatIaCamadaState extends State<ChatIaCamada> {
             ),
         ],
       );
+}
+
+/// Põe a apresentação ao lado da bola, centrada nela e presa à área.
+class _AoLadoDaBola extends SingleChildLayoutDelegate {
+  const _AoLadoDaBola(this.bola, this.area, {required this.aEsquerda});
+  static const _vao = 8.0;
+  final Rect bola;
+  final Rect area;
+  final bool aEsquerda;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
+    final espaco = (aEsquerda ? bola.left - area.left : area.right - bola.right) - _vao;
+    return BoxConstraints(maxWidth: espaco.clamp(0.0, 300.0), maxHeight: math.max(0, area.height));
+  }
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) => Offset(
+        aEsquerda ? bola.left - _vao - childSize.width : bola.right + _vao,
+        (bola.center.dy - childSize.height / 2).clamp(area.top, math.max(area.top, area.bottom - childSize.height)).toDouble(),
+      );
+
+  @override
+  bool shouldRelayout(_AoLadoDaBola old) => old.bola != bola || old.area != area || old.aEsquerda != aEsquerda;
+}
+
+class _Apresentacao extends StatelessWidget {
+  const _Apresentacao({required this.aoAbrir, required this.aoFechar});
+  final VoidCallback aoAbrir;
+  final VoidCallback aoFechar;
+
+  @override
+  Widget build(BuildContext context) {
+    final canto = BorderRadius.circular(LfMedidas.cantoModal);
+    return DecoratedBox(
+      key: const ValueKey('chat-ia-apresentacao'),
+      decoration: BoxDecoration(
+        borderRadius: canto,
+        boxShadow: const [BoxShadow(color: LfCores.barreiraLeve, blurRadius: 16, offset: Offset(0, 6))],
+      ),
+      child: Material(
+        color: LfCores.superficie,
+        shape: RoundedRectangleBorder(borderRadius: canto, side: const BorderSide(color: LfCores.borda)),
+        child: InkWell(
+          borderRadius: canto,
+          // A bola já é o controle acessível para abrir o chat.
+          canRequestFocus: false,
+          onTap: aoAbrir,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Flexible(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 6),
+                    child: Text(
+                      'Oi! Eu sou o Lify, seu parceiro de RH aqui no Lifera. Como posso facilitar seu dia hoje?',
+                      style: LfTexto.corpo,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                LfBotaoIcone(icone: Icons.close, dica: 'Fechar apresentação do Lify', aoTocar: aoFechar),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _Sugestao extends StatelessWidget {

@@ -148,18 +148,6 @@ class _PintorAgua extends CustomPainter {
     agua(-0.42, 0, 0.28, LfCores.sobreCapaFaixa);
     agua(0.42, 1.8, 0.32, LfCores.barreiraLeve, crista: true);
 
-    // Bolhas subindo.
-    for (var i = 0; i < 4; i++) {
-      final f = (ciclo.value * 2 + i * 0.27) % 1;
-      final x = c.dx + r * ([-0.55, 0.5, -0.2, 0.25][i] + math.sin(f * 6 + i) * 0.06);
-      final y = c.dy + r * (0.95 - f * 1.1);
-      canvas.drawCircle(
-        Offset(x, y),
-        r * (0.05 + 0.02 * (i % 2)),
-        Paint()..color = LfCores.superficie.withValues(alpha: 0.55 * math.sin(f * math.pi)),
-      );
-    }
-
     // Reflexo de baixo e brilho de cima.
     canvas.drawArc(
       Rect.fromCircle(center: c, radius: r * 0.8),

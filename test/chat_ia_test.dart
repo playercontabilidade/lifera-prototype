@@ -44,6 +44,18 @@ Future<void> _enviar(WidgetTester t, String texto) async {
   await t.pump();
 }
 
+Future<void> _carregarFontes() async {
+  Future<void> fonte(String familia, String arquivo) async {
+    final bytes = File('test/fonts/$arquivo').readAsBytesSync();
+    final loader = FontLoader(familia)..addFont(Future.value(ByteData.sublistView(Uint8List.fromList(bytes))));
+    await loader.load();
+  }
+
+  await fonte('DMSans_regular', 'DMSans-Regular.ttf');
+  await fonte('DMSans_600', 'DMSans-SemiBold.ttf');
+  await fonte('DMSans_700', 'DMSans-Bold.ttf');
+}
+
 void main() {
   testWidgets('8. /inicio mostra a bola para os quatro perfis', (t) async {
     for (final p in Perfil.values) {
@@ -158,15 +170,7 @@ void main() {
   });
 
   testWidgets('16. Sem overflow em 375 e 1440 com todas as respostas', (t) async {
-    Future<void> fonte(String familia, String arquivo) async {
-      final bytes = File('test/fonts/$arquivo').readAsBytesSync();
-      final loader = FontLoader(familia)..addFont(Future.value(ByteData.sublistView(Uint8List.fromList(bytes))));
-      await loader.load();
-    }
-
-    await fonte('DMSans_regular', 'DMSans-Regular.ttf');
-    await fonte('DMSans_600', 'DMSans-SemiBold.ttf');
-    await fonte('DMSans_700', 'DMSans-Bold.ttf');
+    await _carregarFontes();
 
     final erros = <String>[];
     final antigo = FlutterError.onError;
@@ -191,5 +195,47 @@ void main() {
         expect(erros, isEmpty, reason: 'overflow em $largura, ${perfil.name}: $erros');
       }
     }
+  });
+
+  testWidgets('17. Lify se apresenta ao lado da bola até o chat abrir', (t) async {
+    await _carregarFontes();
+    final fala = find.text('Oi! Eu sou o Lify, seu parceiro de RH aqui no Lifera. Como posso facilitar seu dia hoje?');
+    for (final tela in [const Size(1440, 900), const Size(375, 900)]) {
+      await _abrir(t, Perfil.colaborador, tela);
+      expect(fala, findsOneWidget);
+      final balao = t.getRect(find.byKey(const ValueKey('chat-ia-apresentacao')));
+      expect(balao.right, lessThanOrEqualTo(t.getRect(_bola).left));
+      expect(balao.left, greaterThanOrEqualTo(20));
+
+      await t.tap(fala);
+      await t.pumpAndSettle();
+      expect(_noPainel('Lify'), findsOneWidget);
+      expect(fala, findsNothing);
+
+      await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      await t.pumpAndSettle();
+      expect(_painel, findsNothing);
+      expect(fala, findsNothing);
+    }
+  });
+
+  testWidgets('18. Apresentação só no Início e fecha pelo X', (t) async {
+    await _carregarFontes();
+    final balao = find.byKey(const ValueKey('chat-ia-apresentacao'));
+    await _abrir(t);
+
+    await t.tap(find.text('Espelho de ponto').first);
+    await t.pumpAndSettle();
+    expect(find.byType(EspelhoTela), findsOneWidget);
+    expect(balao, findsNothing);
+
+    await t.tap(find.text('Início').first);
+    await t.pumpAndSettle();
+    expect(balao, findsOneWidget);
+
+    await t.tap(find.byTooltip('Fechar apresentação do Lify'));
+    await t.pumpAndSettle();
+    expect(balao, findsNothing);
+    expect(_painel, findsNothing);
   });
 }
