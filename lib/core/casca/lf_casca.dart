@@ -7,6 +7,7 @@ import '../acesso/acesso.dart';
 import '../acesso/modulo.dart';
 import '../design_system/lf.dart';
 import '../sessao/sessao.dart';
+import '../../modulos/chat_ia/chat_ia_camada.dart';
 import '../../modulos/intranet/intranet_bloqueada.dart';
 import 'busca_global.dart';
 
@@ -88,6 +89,9 @@ class _LfCascaState extends State<LfCasca> {
   /// Recolhido à mão. Largura abaixo de [LfMedidas.pontoDesktop] recolhe sozinha e o item não abre.
   final _menuRecolhidoMao = ValueNotifier(false);
 
+  /// Mantém o estado do Chat IA na troca entre os ramos celular e desktop.
+  final _chat = GlobalKey();
+
   @override
   void dispose() {
     _menuRecolhidoMao.dispose();
@@ -115,7 +119,10 @@ class _LfCascaState extends State<LfCasca> {
                 children: [
                   const _BarraCenario(),
                   _Topo(compacto: true, marcaRecolhida: false, ativo: ativo),
-                  Expanded(child: child),
+                  Expanded(child: Stack(children: [
+                    Positioned.fill(child: child),
+                    Positioned.fill(child: ChatIaCamada(key: _chat)),
+                  ])),
                 ],
               ),
               bottomNavigationBar: _BarraInferior(ativo: ativo),
@@ -132,17 +139,20 @@ class _LfCascaState extends State<LfCasca> {
                 // Recolher à mão muda o menu e a célula da marca; a altura do topo e o perfil ficam.
                 _Topo(compacto: porLargura, marcaRecolhida: menuRecolhido, ativo: ativo),
                 Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _MenuLateral(
-                        ativo: ativo,
-                        recolhido: menuRecolhido,
-                        aoAlternarMenu: porLargura ? null : () => _menuRecolhidoMao.value = !_menuRecolhidoMao.value,
-                      ),
-                      Expanded(child: child),
-                    ],
-                  ),
+                  child: Stack(children: [
+                    Positioned.fill(child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _MenuLateral(
+                          ativo: ativo,
+                          recolhido: menuRecolhido,
+                          aoAlternarMenu: porLargura ? null : () => _menuRecolhidoMao.value = !_menuRecolhidoMao.value,
+                        ),
+                        Expanded(child: child),
+                      ],
+                    )),
+                    Positioned.fill(child: ChatIaCamada(key: _chat)),
+                  ]),
                 ),
               ],
             ),
