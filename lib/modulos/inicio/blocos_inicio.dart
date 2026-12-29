@@ -22,6 +22,22 @@ List<String> recortesInicio(SessaoDemo s) {
   return Exemplos.departamentos(s.empresa);
 }
 
+/// Pendências de "Precisa de você" da gestão: o Gestor vê as do time; Admin e RH, as da empresa.
+List<PendenciaIdade> pendenciasGestao(SessaoDemo s) => s.perfil == Perfil.gestor
+    ? const [
+        PendenciaIdade('Ajustes', Icons.edit_calendar_outlined, [2, 1, 0]),
+        PendenciaIdade('Atestados', Icons.medical_services_outlined, [1, 0, 0]),
+        PendenciaIdade('Férias', Icons.beach_access_outlined, [1, 1, 0]),
+        PendenciaIdade('Inconsistências', Icons.report_problem_outlined, [2, 1, 1]),
+      ]
+    : const [
+        PendenciaIdade('Ajustes', Icons.edit_calendar_outlined, [3, 2, 2]),
+        PendenciaIdade('Espelhos', Icons.draw_outlined, [0, 4, 8]),
+        PendenciaIdade('Atestados', Icons.medical_services_outlined, [2, 0, 0]),
+        PendenciaIdade('Férias', Icons.beach_access_outlined, [1, 1, 0]),
+        PendenciaIdade('Inconsistências', Icons.report_problem_outlined, [5, 3, 0]),
+      ];
+
 List<LfDefBloco> blocosGestao(SessaoDemo s) {
   final gestor = s.perfil == Perfil.gestor;
   final escopo = gestor ? 'Seu time' : 'Toda a empresa';
@@ -39,20 +55,7 @@ List<LfDefBloco> blocosGestao(SessaoDemo s) {
     for (final r in recortes) (r, double.parse(Exemplos.sementeInicio('f$r', 52, 100).toStringAsFixed(0))),
   ]..sort((a, b) => a.$2.compareTo(b.$2));
 
-  final pendencias = gestor
-      ? const [
-          PendenciaIdade('Ajustes', Icons.edit_calendar_outlined, [2, 1, 0]),
-          PendenciaIdade('Atestados', Icons.medical_services_outlined, [1, 0, 0]),
-          PendenciaIdade('Férias', Icons.beach_access_outlined, [1, 1, 0]),
-          PendenciaIdade('Inconsistências', Icons.report_problem_outlined, [2, 1, 1]),
-        ]
-      : const [
-          PendenciaIdade('Ajustes', Icons.edit_calendar_outlined, [3, 2, 2]),
-          PendenciaIdade('Espelhos', Icons.draw_outlined, [0, 4, 8]),
-          PendenciaIdade('Atestados', Icons.medical_services_outlined, [2, 0, 0]),
-          PendenciaIdade('Férias', Icons.beach_access_outlined, [1, 1, 0]),
-          PendenciaIdade('Inconsistências', Icons.report_problem_outlined, [5, 3, 0]),
-        ];
+  final pendencias = pendenciasGestao(s);
   final totalPend = pendencias.fold<int>(0, (a, b) => a + b.total);
 
   final semanas = Exemplos.humorSemanas(s.empresa).reversed.take(6).toList().reversed.toList();
