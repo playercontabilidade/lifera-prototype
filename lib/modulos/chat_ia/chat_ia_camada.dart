@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/design_system/lf.dart';
 import '../../core/sessao/sessao.dart';
-import 'bola_agua.dart';
+import 'bola_lira.dart';
 import 'chat_ia_dados.dart';
 
 (IconData, Color, Color) _estilo(AssuntoChat a) => switch (a) {
@@ -31,7 +31,7 @@ String _donoDe(SessaoDemo s) => '${s.empresa.id}/${s.perfil.name}';
 class ChatIaCamada extends StatefulWidget {
   const ChatIaCamada({super.key, this.noInicio = false});
 
-  /// A apresentação do Lify só aparece no Início.
+  /// A apresentação da Lira só aparece no Início.
   final bool noInicio;
 
   @override
@@ -228,7 +228,7 @@ class _ChatIaCamadaState extends State<ChatIaCamada> {
                     }),
                     child: Semantics(
                       button: true,
-                      label: _aberto ? 'Fechar Lify' : 'Abrir Lify. Arraste ou use as setas para mover.',
+                      label: _aberto ? 'Fechar Lira' : 'Abrir Lira. Arraste ou use as setas para mover.',
                       onTap: () => _alternar(teclado: _teclado),
                       child: MouseRegion(
                         cursor: _arrastando ? SystemMouseCursors.grabbing : SystemMouseCursors.click,
@@ -246,7 +246,7 @@ class _ChatIaCamadaState extends State<ChatIaCamada> {
                               shape: BoxShape.circle,
                               border: _focoBola.hasFocus && _teclado ? Border.all(color: LfCores.texto, width: 2) : null,
                             ),
-                            child: BolaAgua(
+                            child: BolaLira(
                               tamanho: _bola,
                               agitada: _arrastando || _pensando,
                               icone: _aberto ? Icons.close : Icons.chat_bubble_outline,
@@ -288,7 +288,7 @@ class _ChatIaCamadaState extends State<ChatIaCamada> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Lify', style: LfTexto.tituloTela.copyWith(fontSize: 17, color: LfCores.superficie)),
+                        Text('Lira', style: LfTexto.tituloTela.copyWith(fontSize: 17, color: LfCores.superficie)),
                         const SizedBox(height: 2),
                         Row(
                           children: [
@@ -486,7 +486,7 @@ class _ChatIaCamadaState extends State<ChatIaCamada> {
           if (_pensando)
             const Row(
               children: [
-                BolaAgua(tamanho: 28, agitada: true),
+                BolaLira(tamanho: 28, agitada: true),
                 SizedBox(width: 8),
                 Text('Buscando a resposta…', style: LfTexto.corpo2),
               ],
@@ -551,13 +551,13 @@ class _Apresentacao extends StatelessWidget {
                   child: Padding(
                     padding: EdgeInsets.symmetric(vertical: 6),
                     child: Text(
-                      'Oi! Eu sou o Lify, seu parceiro de RH aqui no Lifera. Como posso facilitar seu dia hoje?',
+                      'Oi! Eu sou a Lira, sua parceira de RH aqui no Lifera. Como posso facilitar seu dia hoje?',
                       style: LfTexto.corpo,
                     ),
                   ),
                 ),
                 const SizedBox(width: 4),
-                LfBotaoIcone(icone: Icons.close, dica: 'Fechar apresentação do Lify', aoTocar: aoFechar),
+                LfBotaoIcone(icone: Icons.close, dica: 'Fechar apresentação da Lira', aoTocar: aoFechar),
               ],
             ),
           ),

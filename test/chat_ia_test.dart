@@ -197,9 +197,9 @@ void main() {
     }
   });
 
-  testWidgets('17. Lify se apresenta ao lado da bola até o chat abrir', (t) async {
+  testWidgets('17. Lira se apresenta ao lado da bola até o chat abrir', (t) async {
     await _carregarFontes();
-    final fala = find.text('Oi! Eu sou o Lify, seu parceiro de RH aqui no Lifera. Como posso facilitar seu dia hoje?');
+    final fala = find.text('Oi! Eu sou a Lira, sua parceira de RH aqui no Lifera. Como posso facilitar seu dia hoje?');
     for (final tela in [const Size(1440, 900), const Size(375, 900)]) {
       await _abrir(t, Perfil.colaborador, tela);
       expect(fala, findsOneWidget);
@@ -209,7 +209,7 @@ void main() {
 
       await t.tap(fala);
       await t.pumpAndSettle();
-      expect(_noPainel('Lify'), findsOneWidget);
+      expect(_noPainel('Lira'), findsOneWidget);
       expect(fala, findsNothing);
 
       await t.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -233,7 +233,7 @@ void main() {
     await t.pumpAndSettle();
     expect(balao, findsOneWidget);
 
-    await t.tap(find.byTooltip('Fechar apresentação do Lify'));
+    await t.tap(find.byTooltip('Fechar apresentação da Lira'));
     await t.pumpAndSettle();
     expect(balao, findsNothing);
     expect(_painel, findsNothing);
